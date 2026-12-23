@@ -2272,6 +2272,23 @@
     cityInput.setAttribute('aria-expanded', 'true');
   }
   const queryKey = s => s.trim().normalize('NFC').toLocaleLowerCase('uk');
+  const regionNames = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames(['uk'], { type: 'region', fallback: 'none' }) : null;
+  function lookupLanguages(name) {
+    if (/\p{Script=Cyrillic}/u.test(name)) return ['uk', 'ru'];
+    return /\p{Script=Latin}/u.test(name) ? ['en', 'uk'] : ['uk', 'en'];
+  }
+  async function geocodeCities(query, language, signal) {
+    const params = new URLSearchParams({ name: query, count: 20, language, format: 'json' });
+    const { res, body } = await requestJSON(`${GEOCODE_API}?${params}`, signal);
+    if (!res.ok || !body || body.error) throw new Error('Geocoding');
+    return (Array.isArray(body.results) ? body.results : [])
+      .filter(p => p && (!p.feature_code || /^PPL/.test(p.feature_code)))
+      .map(p => {
+        const country = regionNames && /^[A-Z]{2}$/.test(p.country_code || '')
+          ? regionNames.of(p.country_code) || p.country : p.country;
+        return normalizePlace({ ...p, country });
+      }).filter(Boolean);
+  }
   function showLocalCities() {
     cancelCityLookup();
     showCityMenu([city(), ...HOME_CITIES.filter(c => c.key !== city().key)]);
@@ -2292,32 +2309,59 @@
     };
     if (geoCache.has(key)) { display(geoCache.get(key)); return; }
     showCityMenu(local, 'Шукаємо міста…');
+    const name = queryKey(q.split(',', 1)[0]);
+    const [first, fallback] = lookupLanguages(name);
+    const match = place => {
+      const label = queryKey(place.name);
+      return name && label === name ? 2 : name && label.startsWith(name) ? 1 : 0;
+    };
     geoTimer = setTimeout(async () => {
       const controller = geoController = new AbortController();
-      const params = new URLSearchParams({ name: q, count: 20, language: 'uk', format: 'json' });
+      const isCurrent = () => !controller.signal.aborted && geoController === controller && !cityMenu.hidden;
       try {
-        const { res, body } = await requestJSON(`${GEOCODE_API}?${params}`, controller.signal);
-        if (controller.signal.aborted || geoController !== controller || cityMenu.hidden) return;
-        if (!res.ok || !body || body.error) throw new Error('Geocoding');
-        const remote = (Array.isArray(body.results) ? body.results : [])
-          .filter(p => !p?.feature_code || /^PPL/.test(p.feature_code)).map(normalizePlace).filter(Boolean);
+        let remote = await geocodeCities(q, first, controller.signal);
+        if (!isCurrent()) return;
+        // A translated result can be a weak match. Retry if nothing is displayed in the entered spelling.
+        if (![...local, ...remote].some(place => match(place) > 0)) {
+          try {
+            const alternatives = await geocodeCities(q, fallback, controller.signal);
+            if (!isCurrent()) return;
+            const unique = new Map(remote.map(place => [place.id, place]));
+            for (const place of alternatives) {
+              const current = unique.get(place.id);
+              if (!current || match(place) > match(current)) unique.set(place.id, place);
+            }
+            remote = [...unique.values()].sort((a, b) => match(b) - match(a));
+          } catch (err) {
+            if (!isCurrent()) return;
+            if (!remote.length) throw err;
+            display(remote); // Keep valid partial results, but do not cache an incomplete lookup.
+            return;
+          }
+        }
         if (geoCache.size >= 40) geoCache.delete(geoCache.keys().next().value);
         geoCache.set(key, remote);
         display(remote);
       } catch {
-        if (!controller.signal.aborted && geoController === controller && !cityMenu.hidden) {
-          showCityMenu(local, 'Пошук тимчасово недоступний. Спробуйте ще раз.');
-        }
+        if (isCurrent()) showCityMenu(local, 'Пошук тимчасово недоступний. Спробуйте ще раз.');
       } finally { if (geoController === controller) geoController = null; }
     }, 250);
   }
   function selectCity(place, blur = false) {
     if (!place) return;
-    const changed = place.key !== city().key;
+    const previous = city(), changed = place.key !== previous.key;
     activeCity = place;
     closeCityMenu();
     if (blur) cityInput.blur();
     if (changed) { hideTip(); apply(true, true); }
+    else if (place.name !== previous.name || cityMeta(place) !== cityMeta(previous)) {
+      const saved = savePrefs();
+      writeHash(false, !saved);
+      renderTitles();
+      renderFoot();
+      const cached = forecastCache.get(place.key);
+      if ($('forecast').open && cached) renderForecast(cached.value);
+    }
   }
   cityInput.addEventListener('focus', () => { hideTip(); cityInput.select(); showLocalCities(); });
   cityInput.addEventListener('click', () => {

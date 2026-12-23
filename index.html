@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Погода в Києві по годинах: один день за 10 років</title>
+<title>Архів погоди</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23141920'/%3E%3Cpath d='M5 22c4-8 8-6 11-11s6-5 11-8' fill='none' stroke='%237aa2f7' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M5 27c5-4 8-1 12-4s5-3 10-4' fill='none' stroke='%23ffb454' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -61,7 +61,20 @@
   .top-ctrl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .head-ctrls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
   .dategroup{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  #selCity{max-width:190px}
+  .city-picker{width:min(244px,100%);min-width:0;position:relative;flex:none}
+  .city-field{position:relative}
+  .city-field svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--cool);pointer-events:none}
+  #citySearch{width:100%;height:38px;padding:0 11px 0 34px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--ink);font:600 14px var(--sans);text-overflow:ellipsis}
+  #citySearch::placeholder{color:var(--muted)}
+  #citySearch:focus-visible{outline:2px solid var(--cool);outline-offset:1px}
+  .city-menu{position:absolute;inset:calc(100% + 6px) auto auto 0;z-index:20;width:min(340px,calc(100vw - 30px));border:1px solid #344252;background:var(--panel);border-radius:11px;box-shadow:0 10px 30px #0008;padding:4px}
+  .city-list{position:relative;max-height:min(285px,38dvh);overflow:auto;overscroll-behavior:contain}
+  .city-option{display:flex;flex-direction:column;justify-content:center;gap:1px;min-height:44px;padding:5px 9px;border-radius:7px;cursor:pointer}
+  .city-option strong{font-size:13px;font-weight:700;overflow-wrap:anywhere}
+  .city-option small,.city-message{color:var(--muted);font-size:11.5px;overflow-wrap:anywhere}
+  .city-option[aria-selected=true]{background:#223448}
+  @media (hover:hover){.city-option:hover{background:#223448}}
+  .city-message{margin:0;padding:7px 9px}
   .navbtn{
     width:38px;height:38px;border-radius:8px;border:1px solid var(--line);background:var(--panel);
     color:var(--ink);font:500 18px/1 var(--sans);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
@@ -163,6 +176,9 @@
   #tip .t-title{font-weight:600;font-size:12.5px;margin-bottom:1px}
   #tip .t-sub{color:var(--muted);font-size:11.5px;margin-bottom:5px}
   #tip .row{display:flex;justify-content:space-between;gap:16px;padding:1.5px 0;color:var(--muted)}
+  #tip .row .tip-value{text-align:right}
+  #tip .user-clock{color:#a7d1f3;font-size:11px;font-weight:600}
+  #tip .tip-value .user-clock{display:block}
   #tip .row b{color:var(--ink);font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums}
   .temp-cold{color:#8bd4ff;font-weight:700;white-space:nowrap}
   .temp-warm{color:#ffb454;font-weight:700;white-space:nowrap}
@@ -215,6 +231,8 @@
   .top-ctrl .seg button{min-height:36px}
   .chart-panel-head{display:grid;gap:10px;margin-bottom:10px}
   .comparison-head{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
+  .comparison-head>div{min-width:0}
+  .chart-zone{margin:4px 0 0;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
   .comparison-head h2{font-size:clamp(16px,2vw,20px);letter-spacing:-.012em;line-height:1.25;text-wrap:pretty}
   .chart-panel-head .head-ctrls{justify-content:flex-start}
   .chart-panel .dayline{margin:12px 0 0}
@@ -268,7 +286,9 @@
     .dategroup select,.dategroup .navbtn{width:100%;min-width:0}
     .dategroup select{padding-left:8px;padding-right:19px;background-position:right 6px center;font-size:13px}
     .dategroup .today-btn{padding-inline:7px}
-    #selCity{max-width:100%;width:min(100%,190px)}
+    .city-picker{width:100%}
+    #citySearch{height:42px;font-size:16px}
+    .city-menu{width:100%}
     .chart-panel{padding:12px 12px 13px}
     .chart-panel-head{gap:7px;margin-bottom:6px}
     .chart-panel-head .seg-sm button{min-height:32px;padding-inline:8px}
@@ -298,7 +318,16 @@
   </header>
 
   <div class="datebar">
-    <select id="selCity" aria-label="Місто"></select>
+    <div class="city-picker" id="cityPicker">
+      <div class="city-field">
+        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="8.5" cy="8.5" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m12 12 4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <input id="citySearch" type="text" role="combobox" aria-label="Пошук міста" aria-autocomplete="list" aria-controls="cityOptions" aria-expanded="false" placeholder="Знайти місто" autocomplete="off" spellcheck="false" maxlength="100">
+      </div>
+      <div class="city-menu" id="cityMenu" hidden>
+        <div class="city-list" id="cityOptions" role="listbox" aria-label="Знайдені міста"></div>
+        <p class="city-message" id="cityMessage" role="status" hidden></p>
+      </div>
+    </div>
     <div class="dategroup" id="dategroup">
       <button type="button" class="navbtn" id="prevDay" aria-label="Попередній день">‹</button>
       <select id="selDay" aria-label="День"></select>
@@ -345,7 +374,10 @@
     <section class="panel chart-panel" aria-labelledby="chart-title">
       <div class="chart-panel-head">
         <div class="comparison-head">
-          <h2 id="chart-title">Температура по годинах</h2>
+          <div>
+            <h2 id="chart-title">Температура по годинах</h2>
+            <p id="chartCityTime" class="chart-zone"></p>
+          </div>
           <button type="button" id="comparisonSettings" class="today-btn" aria-haspopup="dialog" aria-controls="settingsDialog" aria-expanded="false" aria-describedby="comparisonHelp">
             <span id="comparisonLabel">Останні 3 роки</span>
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -381,7 +413,7 @@
         <button type="button" class="today-btn" id="refreshArchive">Оновити архів</button>
         <span class="hint" id="archiveStamp" role="status"></span>
       </div>
-      <p class="hint chart-hint" id="chart-hint">Час указано за Києвом. Наведіть курсор або торкніться потрібної години, щоб побачити значення за всі роки. Натисніть на рік у легенді, щоб приховати або показати його лінію.</p>
+      <p class="hint chart-hint" id="chart-hint">Час указано за вибраним містом. Наведіть курсор або торкніться потрібної години, щоб побачити значення за всі роки. Натисніть на рік у легенді, щоб приховати або показати його лінію.</p>
       <div class="dayline" id="dayline" hidden></div>
     </section>
 
@@ -424,7 +456,8 @@
   'use strict';
 
   /* ── Конфігурація ─────────────────────────────────────────────── */
-  const CFG = { tz: 'Europe/Kyiv', defaultSpan: 3, maxYears: 15, minYear: 1940 };
+  const DEFAULT_ZONE = 'Europe/Kyiv';
+  const CFG = { defaultSpan: 3, maxYears: 15, minYear: 1940 };
   const YEAR_PRESETS = [3, 5, 10, 15];
   const CITIES = [
     { name: 'Вінниця', lat: 49.2322, lon: 28.4687 },
@@ -453,7 +486,38 @@
     { name: 'Чернігів', lat: 51.5054, lon: 31.2866 },
     { name: 'Чернівці', lat: 48.2904, lon: 25.9324 },
   ];
-  const DEFAULT_CITY = Math.max(0, CITIES.findIndex(c => c.name === 'Київ'));
+  const HOME_CITIES = CITIES.map((c, legacy) => ({ ...c, legacy, key: `ua:${legacy}`, country: 'Україна', admin: '', tz: DEFAULT_ZONE }));
+  const DEFAULT_CITY = HOME_CITIES.find(c => c.name === 'Київ') || HOME_CITIES[0];
+  const legacyCity = n => Number.isInteger(n) ? HOME_CITIES[n] : undefined;
+  let activeCity = DEFAULT_CITY;
+  const city = () => activeCity;
+  const GEOCODE_API = 'https://geocoding-api.open-meteo.com/v1/search';
+
+  function cleanLabel(value, max = 120) {
+    return typeof value === 'string' ? value.replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, max) : '';
+  }
+  function normalizePlace(p) {
+    if (!p || typeof p !== 'object') return null;
+    const id = p.id, lat = p.latitude ?? p.lat, lon = p.longitude ?? p.lon;
+    const name = cleanLabel(p.name), tz = cleanLabel(p.timezone ?? p.tz, 80);
+    if (!Number.isSafeInteger(id) || id <= 0 || !name || !tz || !Number.isFinite(lat) || !Number.isFinite(lon) ||
+        Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+    try { new Intl.DateTimeFormat('en', { timeZone: tz }); } catch { return null; }
+    return { id, name, lat, lon, tz, country: cleanLabel(p.country, 90), admin: cleanLabel(p.admin1 ?? p.admin, 90), key: `g:${id}:${lat}:${lon}:${tz}` };
+  }
+  function cityFromToken(token) {
+    if (/^\d+$/.test(token)) return legacyCity(Number(token)) || null;
+    if (!token.startsWith('p:')) return null;
+    try {
+      const [id, name, country, admin, lat, lon, tz] = JSON.parse(decodeURIComponent(token.slice(2)));
+      return normalizePlace({ id, name, country, admin, lat, lon, tz });
+    } catch { return null; }
+  }
+  function cityToken(c) {
+    return c.legacy != null ? String(c.legacy) : `p:${encodeURIComponent(JSON.stringify([c.id, c.name, c.country, c.admin, c.lat, c.lon, c.tz]))}`;
+  }
+  const cityMeta = c => [c.admin && c.admin !== c.name && c.admin !== c.country ? c.admin : '', c.country].filter(Boolean).join(', ');
+  const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[ch]);
   const API = 'https://archive-api.open-meteo.com/v1/archive';
   const HOURLY = 'temperature_2m,apparent_temperature,precipitation,wind_speed_10m,relative_humidity_2m';
   const DAILY = 'weather_code';
@@ -476,20 +540,31 @@
   };
 
   /* ── Роки й кольори ліній ───────────────────────────────────────── */
-  // Межа API — UTC; календар і позначки майбутнього — за київським часом.
+  // Межа запитів архіву — UTC, календар — за часовим поясом міста.
   const apiMaxIso = () => new Date().toISOString().slice(0, 10);
-  const kyivDateFmt = new Intl.DateTimeFormat('sv-SE', { timeZone: CFG.tz, year: 'numeric', month: '2-digit', day: '2-digit' });
-  const kyivToday = () => kyivDateFmt.format(new Date());
-  function startDay() {
-    const [y, m, d] = kyivToday().split('-').map(Number);
-    return new Date(y, m - 1, d, 12);
+  const DEVICE_ZONE = new Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  const placeFormatters = new Map();
+  function localParts(epochMs, zone = city().tz) {
+    if (!placeFormatters.has(zone)) {
+      placeFormatters.set(zone, new Intl.DateTimeFormat('en-CA', {
+        timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+      }));
+    }
+    const v = {};
+    for (const p of placeFormatters.get(zone).formatToParts(epochMs)) v[p.type] = p.value;
+    return { date: `${v.year}-${v.month}-${v.day}`, time: `${v.hour}:${v.minute}`, hour: Number(v.hour), minute: Number(v.minute) };
   }
-  const START_DAY = startDay();
-  const CUR_YEAR = Number(kyivToday().slice(0, 4));
+  const cityToday = (place = city()) => localParts(Date.now(), place.tz).date;
+  const archiveThrough = (place = city()) => {
+    const live = cityToday(place), utc = apiMaxIso();
+    return live < utc ? live : utc;
+  };
+  const selectionOf = iso => ({ m: Number(iso.slice(5, 7)) - 1, d: Number(iso.slice(8, 10)) });
+  let CUR_YEAR = Number(cityToday().slice(0, 4));
   const recentYears = n => Array.from({ length: n }, (_, i) => CUR_YEAR - i);
   let yearMode = String(CFG.defaultSpan), YEARS = recentYears(CFG.defaultSpan);
   let customYears = [], draftYears = null;
-  const allowedYear = y => Number.isInteger(y) && y >= CFG.minYear && y <= CUR_YEAR;
+  const allowedYear = y => Number.isInteger(y) && y >= CFG.minYear && y <= new Date(Date.now() + 14 * 3600000).getUTCFullYear();
   function normalizeYears(values) {
     return Array.isArray(values) ? [...new Set(values.filter(allowedYear))].sort((a, b) => b - a).slice(0, CFG.maxYears) : [];
   }
@@ -501,7 +576,7 @@
     YEAR_COLOR.clear();
     const used = new Set();
     for (const y of YEARS) {
-      const i = (CUR_YEAR - y - 1 + PALETTE.length) % PALETTE.length;
+      const i = ((CUR_YEAR - y - 1) % PALETTE.length + PALETTE.length) % PALETTE.length;
       const preferred = PALETTE[i];
       const color = y === CUR_YEAR ? CUR_COLOR : used.has(preferred) ? PALETTE.find(c => !used.has(c)) : preferred;
       used.add(color);
@@ -529,10 +604,9 @@
   }
 
   /* ── Стан ────────────────────────────────────────────────── */
-  let sel = { m: START_DAY.getMonth(), d: START_DAY.getDate() };
+  let followToday = true;
+  let sel = selectionOf(cityToday());
   let view = 'hour';       // 'hour' | 'month' | 'year'
-  let cityIdx = DEFAULT_CITY;
-  const city = () => CITIES[cityIdx];
   let unit = 'C';
   let metric = 'temp';
   let DATA = null;
@@ -559,7 +633,7 @@
   const tu = () => '°' + unit;
   const fmtT = (c, d = 1, withUnit = true) => (c == null ? '—' : `${fmtN(tc(c), d)}°${withUnit ? unit : ''}`);
   const pad2 = n => String(n).padStart(2, '0');
-  const isoOf = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  const offsetDate = (iso, days) => new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
   const mdKey = () => `${pad2(sel.m + 1)}-${pad2(sel.d)}`;
   const fmtDateNum = iso => { const p = iso.split('-'); return `${p[2]}.${p[1]}.${p[0]}`; };
   const fmtDayMonth = () => `${sel.d} ${MONTHS_GEN[sel.m]}`;
@@ -635,14 +709,6 @@
   }
 
   /* ── Завантаження погодинних даних ────────────────────────────────── */
-  const tzFmt = new Intl.DateTimeFormat('en-CA', {
-    timeZone: CFG.tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false
-  });
-  function localParts(epochMs) {
-    const o = {};
-    for (const p of tzFmt.formatToParts(new Date(epochMs))) o[p.type] = p.value;
-    return { date: `${o.year}-${o.month}-${o.day}`, hour: o.hour === '24' ? 0 : +o.hour };
-  }
   const FIELDS = {
     temperature_2m: 'temp', apparent_temperature: 'feels', precipitation: 'precip',
     wind_speed_10m: 'wind', relative_humidity_2m: 'hum'
@@ -740,9 +806,9 @@
   const dailyKey = (ci, y) => `${ci}|${y}`;
   const hourlyKey = (ci, y, md) => `${ci}|${y}-${md}`;
   const isArchiveRecent = iso => iso >= new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
-  function dateStatus(iso) {
+  function dateStatus(iso, place = city()) {
     if (iso.endsWith('-02-29') && !isLeap(Number(iso.slice(0, 4)))) return 'Немає такої дати';
-    if (iso > kyivToday()) return 'Майбутня дата';
+    if (iso > cityToday(place)) return 'Майбутня дата';
     return 'Даних в архіві немає';
   }
   const API_FAILED = 'Не вдалося завантажити';
@@ -750,41 +816,46 @@
   async function fetchYear(y, md, c, signal) {
     const iso = `${y}-${md}`;
 
-    // вікно «попередня доба + вибрана доба»: з timeformat=unixtime це охоплює
-    // весь день 00:00–23:00 за місцевим часом, з урахуванням літнього часу
-    const mdM = +md.slice(0, 2) - 1, mdD = +md.slice(3, 5);
-    const prev = iso < `${CFG.minYear}-01-02` ? iso : isoOf(new Date(y, mdM, mdD - 1, 12));
+    // Include adjacent days because the API interval uses a fixed offset, while historical DST
+    // (and sometimes the base offset) may differ at either edge of this local day.
+    const prev = iso === `${CFG.minYear}-01-01` ? iso : offsetDate(iso, -1);
+    const end = iso < apiMaxIso() ? offsetDate(iso, 1) : iso;
     const q = new URLSearchParams({
       latitude: c.lat, longitude: c.lon,
-      start_date: prev, end_date: iso,
+      start_date: prev, end_date: end,
       hourly: HOURLY, daily: DAILY,
-      timezone: CFG.tz, timeformat: 'unixtime'
+      timezone: c.tz, timeformat: 'unixtime'
     });
     const j = await apiGet(q, signal);
 
     const h = j.hourly || {};
     const times = h.time || [];
     const rec = { temp: new Array(24).fill(null), feels: new Array(24).fill(null), wind: new Array(24).fill(null), precip: new Array(24).fill(null), hum: new Array(24).fill(null) };
+    const epochs = new Array(24).fill(null), now = Date.now();
     for (let i = 0; i < times.length; i++) {
+      if (!Number.isFinite(times[i])) continue;
       const epoch = times[i] * 1000;
-      const lp = localParts(epoch);
-      if (epoch > Date.now() || lp.date !== iso || lp.hour < 0 || lp.hour > 23) continue;
-      for (const key in FIELDS) {
-        const arr = h[key];
-        if (!arr) continue;
-        const v = arr[i];
-        if (v != null) rec[FIELDS[key]][lp.hour] = v;
+      if (epoch > now) continue;
+      const lp = localParts(epoch, c.tz);
+      if (lp.date !== iso || (epochs[lp.hour] != null && epochs[lp.hour] > epoch)) continue;
+      if (!Object.keys(FIELDS).some(field => Number.isFinite(h[field]?.[i]))) continue;
+      // A repeated DST hour keeps the later observation and its exact timestamp.
+      epochs[lp.hour] = epoch;
+      for (const [key, field] of Object.entries(FIELDS)) {
+        const v = h[key]?.[i];
+        rec[field][lp.hour] = Number.isFinite(v) ? v : null;
       }
     }
     const meta = { lat: j.latitude, lon: j.longitude, elev: j.elevation };
     const temps = rec.temp.filter(v => v != null);
-    if (!temps.length) return { y, iso, status: dateStatus(iso), rec: null, daily: null, meta };
+    if (!temps.length) return { y, iso, status: dateStatus(iso, c), rec: null, daily: null, meta };
 
     let code = null;
     const dt = (j.daily && j.daily.time) || [];
-    const di = dt.findIndex(t => localParts(t * 1000).date === iso);
+    const offset = Number.isFinite(j.utc_offset_seconds) ? j.utc_offset_seconds : 0;
+    const di = dt.findIndex(t => Number.isFinite(t) && new Date((t + offset) * 1000).toISOString().slice(0, 10) === iso);
     if (di >= 0 && j.daily.weather_code) code = j.daily.weather_code[di];
-    return { y, iso, rec, daily: { tmin: Math.min(...temps), tmax: Math.max(...temps), code }, meta };
+    return { y, iso, rec, epochs, daily: { tmin: Math.min(...temps), tmax: Math.max(...temps), code }, meta };
   }
 
   function showLoading(md) {
@@ -800,12 +871,12 @@
   }
 
   async function ensureData(md, signal) {
-    const ci = cityIdx, c = city(), selected = [...YEARS];
-    const found = new Map(), needed = [], entries = [];
+    const c = city(), ci = c.key, selected = [...YEARS];
+    const found = new Map(), needed = [], entries = [], availableThrough = archiveThrough(c);
     for (const y of selected) {
       const iso = `${y}-${md}`;
-      if ((md === '02-29' && !isLeap(y)) || iso > apiMaxIso() || iso > kyivToday()) {
-        found.set(y, { y, iso, status: dateStatus(iso) });
+      if ((md === '02-29' && !isLeap(y)) || iso > availableThrough) {
+        found.set(y, { y, iso, status: dateStatus(iso, c) });
         continue;
       }
       const entry = cacheGet(CACHE, hourlyKey(ci, y, md), isArchiveRecent(iso) ? FRESH_MS : Infinity);
@@ -826,7 +897,7 @@
     const failed = results.filter(r => !r.ok).length;
     if (failed && !entries.length) throw results.find(r => !r.ok).error;
     const years = selected.map(y => found.get(y));
-    const data = { md, cityIdx: ci, years, meta: years.find(r => r.meta)?.meta, updated: Math.max(0, ...entries.map(e => e.at)), failed };
+    const data = { md, cityKey: ci, years, meta: years.find(r => r.meta)?.meta, updated: Math.max(0, ...entries.map(e => e.at)), failed };
     DATA = data;
     return data;
   }
@@ -834,7 +905,7 @@
   /* ── Завантаження денних даних (один запит за всі роки) ───────── */
   function showMonthLoading() {
     $('dayline').hidden = true;
-    $('chart').innerHTML = `<div class="chart-msg"><span class="spin"></span>Завантажуємо денні дані за ${yearsLabel()} (${city().name})…</div>`;
+    $('chart').innerHTML = `<div class="chart-msg"><span class="spin"></span>Завантажуємо денні дані за ${yearsLabel()} (${escapeHtml(city().name)})…</div>`;
     $('chart-status').textContent = `Завантажуємо денні дані за ${yearsLabel()} (${city().name})…`;
     $('chips').innerHTML = '';
     CH = null;
@@ -855,12 +926,12 @@
 
   async function fetchDailyYears(group, c, signal) {
     const first = group[0], last = group[group.length - 1];
-    const end = `${last}-12-31`;
+    const end = `${last}-12-31`, availableThrough = archiveThrough(c);
     const q = new URLSearchParams({
       latitude: c.lat, longitude: c.lon,
-      start_date: `${first}-01-01`, end_date: end < apiMaxIso() ? end : apiMaxIso(),
+      start_date: `${first}-01-01`, end_date: end < availableThrough ? end : availableThrough,
       daily: 'temperature_2m_min,temperature_2m_max,apparent_temperature_mean,wind_speed_10m_mean,relative_humidity_2m_mean,precipitation_sum',
-      timezone: CFG.tz
+      timezone: c.tz
     });
     const j = await apiGet(q, signal);
     const d = j.daily;
@@ -868,7 +939,7 @@
     const meta = { lat: j.latitude, lon: j.longitude, elev: j.elevation };
     const years = new Map(group.map(y => [y, { days: new Map(), cells: new Map(), meta }]));
     const fields = { feels: 'apparent_temperature_mean', wind: 'wind_speed_10m_mean', hum: 'relative_humidity_2m_mean', precip: 'precipitation_sum' };
-    const today = kyivToday();
+    const today = cityToday(c);
     for (let i = 0; i < d.time.length; i++) {
       const iso = d.time[i];
       if (iso > today) continue;
@@ -899,12 +970,12 @@
   }
 
   async function ensureMonthData(signal) {
-    const c = city(), ci = cityIdx, selected = [...YEARS];
-    const entries = [], needed = [];
+    const c = city(), ci = c.key, selected = [...YEARS];
+    const entries = [], needed = [], availableThrough = archiveThrough(c);
     for (const y of selected) {
       const entry = cacheGet(MONTH_CACHE, dailyKey(ci, y), isArchiveRecent(`${y}-12-31`) ? FRESH_MS : Infinity);
       if (entry) entries.push(entry);
-      else if (`${y}-01-01` <= apiMaxIso()) needed.push(y);
+      else if (`${y}-01-01` <= availableThrough) needed.push(y);
     }
     if (needed.length) showMonthLoading();
     const groups = contiguousYears(needed);
@@ -919,7 +990,7 @@
       for (const [k, v] of value.cells) cells.set(k, v);
       for (const [k, v] of value.days) days.set(k, v);
     }
-    MONTH_DATA = { cityIdx: ci, cells, days, failures, failed: failures.size, meta: entries[0]?.value.meta, updated: Math.max(0, ...entries.map(e => e.at)) };
+    MONTH_DATA = { cityKey: ci, cells, days, failures, failed: failures.size, meta: entries[0]?.value.meta, updated: Math.max(0, ...entries.map(e => e.at)) };
     return MONTH_DATA;
   }
 
@@ -957,8 +1028,12 @@
     try { saved = JSON.parse(localStorage.getItem(PREFS_KEY)); }
     catch { return; }
     if (!saved || typeof saved !== 'object') return;
-    if (validDate(saved.month, saved.day)) sel = { m: saved.month, d: saved.day };
-    if (Number.isInteger(saved.cityIdx) && saved.cityIdx >= 0 && saved.cityIdx < CITIES.length) cityIdx = saved.cityIdx;
+    const savedDate = validDate(saved.month, saved.day);
+    if (savedDate) sel = { m: saved.month, d: saved.day };
+    // Older settings had no distinction between “today” and a manually selected date.
+    followToday = saved.followToday === true || !savedDate;
+    activeCity = normalizePlace(saved.place) || legacyCity(saved.place?.legacy) || legacyCity(saved.cityIdx) || DEFAULT_CITY;
+    syncCityCalendar();
     if (['hour', 'month', 'year'].includes(saved.view)) view = saved.view;
     chooseYears(saved.yearMode, saved.customYears);
     updateChartPrefs(saved);
@@ -966,9 +1041,15 @@
 
   function savePrefs() {
     try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify({ month: sel.m, day: sel.d, cityIdx, view, unit, metric, yearMode, customYears, hiddenYears: [...hidden] }));
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ month: sel.m, day: sel.d, followToday, place: city(), view, unit, metric, yearMode, customYears, hiddenYears: [...hidden] }));
       return true;
     } catch { return false; }
+  }
+
+  function syncCityCalendar() {
+    const iso = cityToday(), y = Number(iso.slice(0, 4));
+    if (y !== CUR_YEAR) { CUR_YEAR = y; chooseYears(yearMode); }
+    if (followToday) sel = selectionOf(iso);
   }
 
   function syncChartControls() {
@@ -979,9 +1060,9 @@
 
   /* ── Вибір дати ───────────────────────────────────────────────── */
   function syncControls() {
-    const sd = $('selDay'), sm = $('selMonth'), sc = $('selCity'), max = MAXDAYS[sel.m];
-    if (!sc.options.length) sc.innerHTML = CITIES.map((c, i) => `<option value="${i}">${c.name}</option>`).join('');
-    sc.value = String(cityIdx);
+    const sd = $('selDay'), sm = $('selMonth'), max = MAXDAYS[sel.m];
+    if ($('cityMenu').hidden) $('citySearch').value = city().name;
+    $('btnToday').setAttribute('title', 'Поточна дата у вибраному місті');
     if (!sm.options.length) sm.innerHTML = MONTHS.map((name, i) => `<option value="${i}">${name}</option>`).join('');
     if (+sd.dataset.max !== max) {
       sd.innerHTML = Array.from({ length: max }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
@@ -1008,7 +1089,7 @@
     const v = view === 'hour' ? '' : view === 'year' ? '&v=y' : '&v=md';
     const ys = yearMode === 'custom' ? `custom:${YEARS.join(',')}` : yearMode;
     const options = includeOptions ? `&u=${unit}&p=${metric}&off=${[...hidden].sort((a, b) => b - a).join(',')}&ys=${ys}` : '';
-    const hash = `#${mdKey()}&c=${cityIdx}${v}${options}`;
+    const hash = `#${mdKey()}&c=${cityToken(city())}${v}${options}${followToday ? '&t=1' : ''}`;
     if (location.hash === hash) return;
     try {
       if (push) history.pushState(null, '', hash);
@@ -1031,6 +1112,7 @@
     archiveController = new AbortController();
     const signal = archiveController.signal;
     $('archiveStamp').textContent = '';
+    syncCityCalendar();
     syncControls();
     if ($('forecast').open) loadForecast();
     const saved = savePrefs();
@@ -1055,9 +1137,9 @@
     }
   }
 
-  const kyivStamp = new Intl.DateTimeFormat('uk-UA', { timeZone: CFG.tz, dateStyle: 'short', timeStyle: 'short' });
+  const deviceStamp = new Intl.DateTimeFormat('uk-UA', { timeZone: DEVICE_ZONE, dateStyle: 'short', timeStyle: 'short' });
   function renderArchiveStamp(data) {
-    $('archiveStamp').textContent = [data.updated ? `Архів отримано: ${kyivStamp.format(data.updated)}` : '', data.failed ? `Не завантажено років: ${data.failed}` : ''].filter(Boolean).join(' · ');
+    $('archiveStamp').textContent = [data.updated ? `Архів отримано: ${deviceStamp.format(data.updated)} (ваш час)` : '', data.failed ? `Не завантажено років: ${data.failed}` : ''].filter(Boolean).join(' · ');
   }
 
   const forecastCache = new Map();
@@ -1067,7 +1149,7 @@
     const c = data.current, d = data.daily;
     const dateLabel = iso => `${+iso.slice(8, 10)} ${MONTHS_GEN[+iso.slice(5, 7) - 1]}`;
     const currentDate = c.time?.slice(0, 10);
-    $('forecastState').textContent = `${city().name} · ${currentDate ? `Модель на ${dateLabel(currentDate)}, ${c.time.slice(11, 16)} (київський час)` : 'Поточна модель'}`;
+    $('forecastState').textContent = `${city().name} · ${currentDate ? `Модель на ${dateLabel(currentDate)}, ${c.time.slice(11, 16)} (місцевий час)` : 'Поточна модель'}`;
     const val = (x, fmt) => Number.isFinite(x) ? fmt(x) : '—';
     $('forecastNow').innerHTML = [
       ['Температура', val(c.temperature_2m, fmtT)],
@@ -1081,12 +1163,12 @@
     $('forecastDays').innerHTML = d.time.map((iso, i) => {
       const lo = val(d.temperature_2m_min?.[i], fmtT), hi = val(d.temperature_2m_max?.[i], fmtT);
       const precip = val(d.precipitation_sum?.[i], x => `${fmtN(x, 1)} мм`);
-      return `<article${iso === selected && view === 'hour' ? ' data-selected' : ''}><small>${iso === kyivToday() ? 'Сьогодні' : dateLabel(iso)}</small><b>${lo} — ${hi}</b><small>${WMO[d.weather_code?.[i]] || '—'} · ${precip}</small></article>`;
+      return `<article${iso === selected && view === 'hour' ? ' data-selected' : ''}><small>${iso === cityToday() ? 'Сьогодні' : dateLabel(iso)}</small><b>${lo} — ${hi}</b><small>${WMO[d.weather_code?.[i]] || '—'} · ${precip}</small></article>`;
     }).join('');
   }
 
   async function loadForecast(force = false) {
-    const ci = cityIdx, c = city();
+    const c = city(), ci = c.key;
     if (forecastPending && (force || forecastPending.ci !== ci)) forecastPending.controller.abort();
     else if (forecastPending) return;
     const cached = !force && cacheGet(forecastCache, ci, FRESH_MS);
@@ -1097,7 +1179,7 @@
     $('forecastDays').replaceChildren();
     $('forecastRefresh').disabled = true;
     $('forecastState').textContent = `Завантажуємо прогноз: ${c.name}…`;
-    const q = new URLSearchParams({ latitude: c.lat, longitude: c.lon, timezone: CFG.tz, forecast_days: 8,
+    const q = new URLSearchParams({ latitude: c.lat, longitude: c.lon, timezone: c.tz, forecast_days: 8,
       current: 'temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code',
       daily: 'temperature_2m_min,temperature_2m_max,precipitation_sum,weather_code' });
     try {
@@ -1119,13 +1201,14 @@
   $('forecastRefresh').addEventListener('click', () => loadForecast(true));
 
   $('refreshArchive').addEventListener('click', () => {
-    if (view === 'hour') for (const y of YEARS) CACHE.delete(hourlyKey(cityIdx, y, mdKey()));
-    else for (const y of YEARS) MONTH_CACHE.delete(dailyKey(cityIdx, y));
+    if (view === 'hour') for (const y of YEARS) CACHE.delete(hourlyKey(city().key, y, mdKey()));
+    else for (const y of YEARS) MONTH_CACHE.delete(dailyKey(city().key, y));
     hideTip();
     apply(false);
   });
 
   function drillDown(nextView, focusId) {
+    followToday = false;
     view = nextView;
     hideTip();
     apply(true, true);
@@ -1146,6 +1229,7 @@
   }
 
   function stepDay(delta) {
+    followToday = false;
     if (view === 'month') {
       sel.m = ((sel.m + delta) % 12 + 12) % 12;
       if (sel.d > MAXDAYS[sel.m]) sel.d = MAXDAYS[sel.m];
@@ -1286,8 +1370,8 @@
     return `<span class="${cold ? 'temp-cold' : 'temp-warm'}" aria-label="${label}: ${text}"><span class="temp-arrow" aria-hidden="true">${cold ? '↓' : '↑'}</span>${text}</span>`;
   }
 
-  function tipYearRow(y, value, partial = false, unavailable = false) {
-    return `<div class="row${unavailable ? ' tip-na' : ''}"><span class="tl"><i class="sw-dot" style="background:${YEAR_COLOR.get(y)}"></i>${y}${y === CUR_YEAR ? ' · пот.' : ''}${partial ? '*' : ''}</span><b>${value}</b></div>`;
+  function tipYearRow(y, value, partial = false, unavailable = false, clockNote = '') {
+    return `<div class="row${unavailable ? ' tip-na' : ''}"><span class="tl"><i class="sw-dot" style="background:${YEAR_COLOR.get(y)}"></i>${y}${y === CUR_YEAR ? ' · пот.' : ''}${partial ? '*' : ''}</span><span class="tip-value"><b>${value}</b>${clockNote ? `<span class="user-clock"> ${clockNote}</span>` : ''}</span></div>`;
   }
 
   function missingYearsHtml(items) {
@@ -1298,26 +1382,47 @@
   function missingPeriod(y, m = 0, day = null) {
     const iso = `${y}-${pad2(m + 1)}-${pad2(day || 1)}`;
     if (day && day > new Date(y, m + 1, 0).getDate()) return 'Немає такої дати';
-    if (iso > kyivToday()) return day ? 'Майбутня дата' : 'Майбутній місяць';
+    if (iso > cityToday()) return day ? 'Майбутня дата' : 'Майбутній місяць';
     return MONTH_DATA.failures.has(y) ? API_FAILED : dateStatus(iso);
   }
 
+  function relativeClock(epoch, placeTime) {
+    const own = localParts(epoch, DEVICE_ZONE);
+    if (own.date === placeTime.date && own.time === placeTime.time) return '';
+    if (own.date === placeTime.date) return own.time;
+    const { m, d } = selectionOf(own.date);
+    const year = own.date.slice(0, 4);
+    const differentYear = year !== placeTime.date.slice(0, 4);
+    return `${own.time}, ${d} ${MONTHS_GEN[m]}${differentYear ? ' ' + year : ''}`;
+  }
+
   function hourTipHtml(h) {
-    const def = METRICS[metric];
+    const def = METRICS[metric], place = city(), now = localParts(Date.now(), place.tz);
     const rows = [];
-    const now = localParts(Date.now());
     for (const it of DATA.years) {
       if (hidden.has(it.y)) continue;
-      const raw = it.rec?.[def.field]?.[h] ?? null;
-      const status = it.iso === now.date && h > now.hour ? 'Майбутня година' : it.status || dateStatus(it.iso);
-      rows.push({ y: it.y, raw, status });
+      const raw = it.rec?.[def.field]?.[h] ?? null, epoch = it.epochs?.[h];
+      const status = it.iso === now.date && h > now.hour ? 'Майбутня година' : it.status || dateStatus(it.iso, place);
+      const local = raw != null && Number.isFinite(epoch) ? localParts(epoch, place.tz) : null;
+      rows.push({ y: it.y, raw, status, time: local?.time || '', user: local ? relativeClock(epoch, local) : '' });
     }
-    const extremes = temperatureExtremes(rows.map(r => r.raw));
-    const vals = rows.filter(r => r.raw != null).map(r => def.conv(r.raw));
+    const values = rows.filter(r => r.raw != null);
+    const commonTime = values.length && values.every(r => r.time === values[0].time) ? values[0].time : '';
+    const commonUser = values.length && values.every(r => r.user === values[0].user) ? values[0].user : '';
+    const extremes = temperatureExtremes(values.map(r => r.raw));
+    const vals = values.map(r => def.conv(r.raw));
     const spread = vals.length > 1 ? Math.max(...vals) - Math.min(...vals) : null;
-    return `<div class="t-title">${fmtDayMonth()} · ${pad2(h)}:00</div>` +
-      `<div class="t-sub">${SHORT[metric]}, ${def.unit()}</div>` +
-      rows.map(r => r.raw == null ? tipYearRow(r.y, r.status, false, true) : tipYearRow(r.y, accentTemperature(r.raw, def.fmt(r.raw), extremes))).join('') +
+    const defaultClock = `${pad2(h)}:00`;
+    return `<div class="t-title">${fmtDayMonth()} · ${commonTime || defaultClock}</div>` +
+      `<div class="t-sub">${SHORT[metric]}, ${def.unit()} · час міста</div>` +
+      (commonUser ? `<div class="t-sub user-clock">У вас: ${commonUser}</div>` : '') +
+      rows.map(r => {
+        if (r.raw == null) return tipYearRow(r.y, r.status, false, true);
+        const labels = [];
+        if (!commonTime && r.time && r.time !== defaultClock) labels.push(`${r.time} у місті`);
+        if (!commonUser && r.user) labels.push(`У вас: ${r.user}`);
+        return tipYearRow(r.y, accentTemperature(r.raw, def.fmt(r.raw), extremes), false, false, labels.join(' · '));
+      }).join('') +
       (spread != null ? `<div class="row sep"><span>Розкид</span><b>${def.delta(spread)}</b></div>` : '');
   }
 
@@ -1476,7 +1581,7 @@
       }).join('') + `</tr>`);
     }
     $('year-table').innerHTML = head + `<tbody>${body.join('')}</tbody>`;
-    $('table-hint').textContent = `${SHORT[metric].toLowerCase()}, ${def.unit()} · час за Києвом${tableExtremesHint()}`;
+    $('table-hint').textContent = `${SHORT[metric].toLowerCase()}, ${def.unit()} · місцевий час${tableExtremesHint()}`;
   }
 
   /* ── Графік: режим «12 місяців» ───────────────────────────────── */
@@ -1893,11 +1998,13 @@
     const mName = cap(MONTHS[sel.m]);
     const timeLabel = view === 'hour' ? fmtDayMonth() : view === 'month' ? mName : '12 місяців';
     $('expandedChartTitle').textContent = `${SHORT[metric]} · ${timeLabel}`;
-    $('expandedChartMeta').textContent = `${city().name} · ${yearsLabel()} · ${METRICS[metric].unit()}`;
+    $('expandedChartMeta').textContent = `${city().name} · ${yearsLabel()} · ${METRICS[metric].unit()} · місцевий час`;
+    $('chartCityTime').textContent = `Місцевий час: ${city().name}`;
+    $('chartCityTime').title = city().tz;
     if (view === 'hour') {
       $('chart-title').textContent = `${SHORT[metric]} ${fmtDayMonth()} по годинах`;
       $('table-title').textContent = `${fmtDayMonth()} по годинах: усі роки`;
-      $('chart-hint').textContent = 'Час за Києвом. Наведіть курсор або торкніться графіка для деталей. З клавіатури: Tab до графіка, далі ← / →. Рік у легенді вмикає або вимикає його лінію.';
+      $('chart-hint').textContent = 'Наведіть курсор або торкніться графіка для деталей. З клавіатури: Tab до графіка, далі ← / →. Рік у легенді вмикає або вимикає його лінію.';
     } else if (view === 'month') {
       const chartLabel = metric === 'temp' ? 'Мінімум і максимум температури' : SHORT[metric];
       $('chart-title').textContent = `${chartLabel} у ${MONTHS_PREP[sel.m]} за днями, ${yearsLabel()}`;
@@ -1922,11 +2029,13 @@
       : view === 'year'
         ? `Температура — найнижчий добовий мінімум і найвищий добовий максимум за місяць, опади — сума за місяць, решта показників — середні за місяць. `
         : `Температура — мінімум і максимум за добу, опади — сума за добу, решта показників — середні за добу. `;
-    $('sub').innerHTML = `${c.name}, Україна · <a href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener">Open-Meteo</a>`;
+    $('sub').innerHTML = `${escapeHtml([c.name, c.country].filter(Boolean).join(', '))} · <a href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener">Open-Meteo</a>`;
+    const coord = (v, axis) => Number.isFinite(v)
+      ? `${fmtN(Math.abs(v))}° ${axis === 'lat' ? (v < 0 ? 'пд. ш.' : 'пн. ш.') : (v < 0 ? 'зх. д.' : 'сх. д.')}` : '—';
     $('foot').innerHTML =
       `Дані: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> — реаналіз ERA5 та ERA5-Land, ECMWF IFS. ` +
-      `Координати комірки сітки ${fmtN(meta.lat, 2)}° пн. ш., ${fmtN(meta.lon, 2)}° сх. д.${meta.elev != null ? `, висота ${fmtN(meta.elev, 0)} м` : ''}; ` +
-      `часовий пояс Europe/Kyiv з урахуванням літнього часу, ` + detail +
+      `Координати комірки сітки ${coord(meta.lat, 'lat')}, ${coord(meta.lon, 'lon')}${meta.elev != null ? `, висота ${fmtN(meta.elev, 0)} м` : ''}; ` +
+      `часовий пояс ${escapeHtml(c.tz)}. Пошук міст: <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a>. ` + detail +
       `Застосунок працює без власного сервера: браузер отримує дані безпосередньо з API. ` +
       `Джерела: Zippenfenig (2023), Zenodo; Hersbach et al. (2023), ERA5.`;
   }
@@ -1954,7 +2063,7 @@
     hideTip();
     if (hasViewData()) renderAll();
     if ($('forecast').open) {
-      const entry = forecastCache.get(cityIdx);
+      const entry = forecastCache.get(city().key);
       if (entry) renderForecast(entry.value);
     }
   }
@@ -2072,8 +2181,11 @@
 
   function openYearPicker() {
     draftYears = new Set(YEARS);
-    if (!$('yearOptions').children.length) {
-      $('yearOptions').innerHTML = recentYears(CUR_YEAR - CFG.minYear + 1).map(y => `<label class="year-tile"><input type="checkbox" value="${y}"><span>${y}</span></label>`).join('');
+    const yearOptions = $('yearOptions'), newest = Math.max(CUR_YEAR, ...YEARS, ...customYears);
+    if (Number(yearOptions.dataset.newest) !== newest) {
+      yearOptions.innerHTML = Array.from({ length: newest - CFG.minYear + 1 }, (_, i) => newest - i)
+        .map(y => `<label class="year-tile"><input type="checkbox" value="${y}"><span>${y}</span></label>`).join('');
+      yearOptions.dataset.newest = String(newest);
     }
     showSettingsPane(true);
     syncYearPicker();
@@ -2119,14 +2231,138 @@
     apply();
   });
 
-  $('selCity').addEventListener('change', e => { cityIdx = +e.target.value; hideTip(); apply(); });
-  $('selDay').addEventListener('change', e => { sel.d = +e.target.value; hideTip(); apply(); });
-  $('selMonth').addEventListener('change', e => { sel.m = +e.target.value; hideTip(); apply(); });
+  const cityPicker = $('cityPicker'), cityInput = $('citySearch'), cityMenu = $('cityMenu'), cityOptions = $('cityOptions');
+  const geoCache = new Map();
+  let geoTimer = 0, geoController = null, cityResults = [], cityCursor = -1;
+
+  function cancelCityLookup() {
+    clearTimeout(geoTimer);
+    geoController?.abort();
+    geoController = null;
+  }
+  function closeCityMenu() {
+    cancelCityLookup();
+    cityMenu.hidden = true;
+    cityInput.value = city().name;
+    cityInput.setAttribute('aria-expanded', 'false');
+    cityInput.removeAttribute('aria-activedescendant');
+  }
+  function showCityMenu(results, text = '') {
+    cityResults = results;
+    cityCursor = -1;
+    cityInput.removeAttribute('aria-activedescendant');
+    const items = results.map((place, i) => {
+      const row = document.createElement('div');
+      row.className = 'city-option';
+      row.id = `city-option-${i}`;
+      row.dataset.index = String(i);
+      row.setAttribute('role', 'option');
+      row.setAttribute('aria-selected', 'false');
+      const name = document.createElement('strong'), info = document.createElement('small');
+      name.textContent = place.name;
+      info.textContent = cityMeta(place);
+      row.append(name, info);
+      return row;
+    });
+    cityOptions.replaceChildren(...items);
+    cityOptions.scrollTop = 0;
+    $('cityMessage').textContent = text;
+    $('cityMessage').hidden = !text;
+    cityMenu.hidden = false;
+    cityInput.setAttribute('aria-expanded', 'true');
+  }
+  const queryKey = s => s.trim().normalize('NFC').toLocaleLowerCase('uk');
+  function showLocalCities() {
+    cancelCityLookup();
+    showCityMenu([city(), ...HOME_CITIES.filter(c => c.key !== city().key)]);
+  }
+  function searchCities() {
+    cancelCityLookup();
+    const q = cityInput.value.trim().normalize('NFC'), key = queryKey(q);
+    if (!q) { showLocalCities(); return; }
+    const local = HOME_CITIES.filter(c => queryKey(c.name).includes(key));
+    if (q.length < 2) { showCityMenu(local, 'Введіть щонайменше 2 літери.'); return; }
+    const combine = remote => {
+      const names = new Set(local.map(c => queryKey(c.name)));
+      return [...local, ...remote.filter(c => !(c.country === 'Україна' && names.has(queryKey(c.name))))].slice(0, 12);
+    };
+    const display = remote => {
+      const rows = combine(remote);
+      showCityMenu(rows, rows.length ? '' : 'Місто не знайдено. Спробуйте інше написання.');
+    };
+    if (geoCache.has(key)) { display(geoCache.get(key)); return; }
+    showCityMenu(local, 'Шукаємо міста…');
+    geoTimer = setTimeout(async () => {
+      const controller = geoController = new AbortController();
+      const params = new URLSearchParams({ name: q, count: 20, language: 'uk', format: 'json' });
+      try {
+        const { res, body } = await requestJSON(`${GEOCODE_API}?${params}`, controller.signal);
+        if (controller.signal.aborted || geoController !== controller || cityMenu.hidden) return;
+        if (!res.ok || !body || body.error) throw new Error('Geocoding');
+        const remote = (Array.isArray(body.results) ? body.results : [])
+          .filter(p => !p?.feature_code || /^PPL/.test(p.feature_code)).map(normalizePlace).filter(Boolean);
+        if (geoCache.size >= 40) geoCache.delete(geoCache.keys().next().value);
+        geoCache.set(key, remote);
+        display(remote);
+      } catch {
+        if (!controller.signal.aborted && geoController === controller && !cityMenu.hidden) {
+          showCityMenu(local, 'Пошук тимчасово недоступний. Спробуйте ще раз.');
+        }
+      } finally { if (geoController === controller) geoController = null; }
+    }, 250);
+  }
+  function selectCity(place, blur = false) {
+    if (!place) return;
+    const changed = place.key !== city().key;
+    activeCity = place;
+    closeCityMenu();
+    if (blur) cityInput.blur();
+    if (changed) { hideTip(); apply(true, true); }
+  }
+  cityInput.addEventListener('focus', () => { hideTip(); cityInput.select(); showLocalCities(); });
+  cityInput.addEventListener('click', () => {
+    if (cityMenu.hidden) { cityInput.select(); showLocalCities(); }
+  });
+  cityInput.addEventListener('input', e => { if (!e.isComposing) searchCities(); });
+  cityInput.addEventListener('compositionend', searchCities);
+  cityInput.addEventListener('blur', closeCityMenu);
+  cityInput.addEventListener('keydown', ev => {
+    if (ev.isComposing) return;
+    if (ev.key === 'Escape' && !cityMenu.hidden) { ev.preventDefault(); closeCityMenu(); return; }
+    if (ev.key === 'Enter' && !cityMenu.hidden && (cityCursor >= 0 || cityResults.length === 1)) {
+      ev.preventDefault(); selectCity(cityResults[Math.max(0, cityCursor)]); return;
+    }
+    if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+    ev.preventDefault();
+    if (cityMenu.hidden) showLocalCities();
+    if (!cityResults.length) return;
+    if (cityCursor >= 0) cityOptions.children[cityCursor].setAttribute('aria-selected', 'false');
+    cityCursor = ev.key === 'ArrowDown' ? Math.min(cityResults.length - 1, cityCursor + 1)
+      : cityCursor < 0 ? cityResults.length - 1 : Math.max(0, cityCursor - 1);
+    const row = cityOptions.children[cityCursor];
+    row.setAttribute('aria-selected', 'true');
+    cityInput.setAttribute('aria-activedescendant', row.id);
+    if (row.offsetTop < cityOptions.scrollTop) cityOptions.scrollTop = row.offsetTop;
+    else if (row.offsetTop + row.offsetHeight > cityOptions.scrollTop + cityOptions.clientHeight) {
+      cityOptions.scrollTop = row.offsetTop + row.offsetHeight - cityOptions.clientHeight;
+    }
+  });
+  cityOptions.addEventListener('pointerdown', ev => {
+    if (ev.target.closest('.city-option')) ev.preventDefault();
+  });
+  cityOptions.addEventListener('click', ev => {
+    const row = ev.target.closest('.city-option');
+    if (row) selectCity(cityResults[Number(row.dataset.index)], true);
+  });
+  document.addEventListener('pointerdown', ev => {
+    if (!cityMenu.hidden && !cityPicker.contains(ev.target)) closeCityMenu();
+  });
+  $('selDay').addEventListener('change', e => { followToday = false; sel.d = +e.target.value; hideTip(); apply(); });
+  $('selMonth').addEventListener('change', e => { followToday = false; sel.m = +e.target.value; hideTip(); apply(); });
   $('prevDay').addEventListener('click', () => stepDay(-1));
   $('nextDay').addEventListener('click', () => stepDay(1));
   $('btnToday').addEventListener('click', () => {
-    const today = startDay();
-    sel = { m: today.getMonth(), d: today.getDate() };
+    followToday = true;
     hideTip();
     apply();
   });
@@ -2186,11 +2422,12 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) hideTip(); });
 
   function readHash() {
-    const m = /^#(\d{2})-(\d{2})(?:&c=(\d+))?(?:&v=(md|mh|y|m|h))?(?:&u=([CF])&p=([a-z]+)&off=(\d{4}(?:,\d{4})*)?(?:&ys=(3|5|10|15|custom:\d{4}(?:,\d{4}){0,14}))?)?$/.exec(location.hash);
+    const m = /^#(\d{2})-(\d{2})(?:&c=(\d+|p:[^&]{1,6000}))?(?:&v=(md|mh|y|m|h))?(?:&u=([CF])&p=([a-z]+)&off=(\d{4}(?:,\d{4})*)?(?:&ys=(3|5|10|15|custom:\d{4}(?:,\d{4}){0,14}))?)?(?:&t=(1))?$/.exec(location.hash);
     if (!m) return false;
     const mm = +m[1] - 1, dd = +m[2];
-    if (validDate(mm, dd)) sel = { m: mm, d: dd };
-    if (m[3] != null) { const ci = +m[3]; if (ci >= 0 && ci < CITIES.length) cityIdx = ci; }
+    if (validDate(mm, dd)) { sel = { m: mm, d: dd }; followToday = m[9] === '1'; }
+    if (m[3] != null) activeCity = cityFromToken(m[3]) || city();
+    syncCityCalendar();
     const mode = m[4];
     view = mode === 'y' ? 'year' : ['m', 'md', 'mh'].includes(mode) ? 'month' : 'hour';
     if (m[8]?.startsWith('custom:')) chooseYears('custom', m[8].slice(7).split(',').map(Number));
@@ -2199,7 +2436,7 @@
     return true;
   }
   window.addEventListener('hashchange', () => {
-    if (readHash()) { hideTip(); apply(false); }
+    if (readHash()) { closeCityMenu(); hideTip(); apply(false); }
   });
 
   /* ── Запуск / помилки ───────────────────────────────────────────── */

@@ -1,0 +1,2225 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Погода в Києві по годинах: один день за 10 років</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23141920'/%3E%3Cpath d='M5 22c4-8 8-6 11-11s6-5 11-8' fill='none' stroke='%237aa2f7' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M5 27c5-4 8-1 12-4s5-3 10-4' fill='none' stroke='%23ffb454' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0d1015;
+    --panel:#141920;
+    --panel-2:#1b222c;
+    --line:#242c37;
+    --line-soft:#1c242e;
+    --ink:#e9eef4;
+    --muted:#9aa7b6;
+    --dim:#7b8796;
+    --warm:#ef8a4b;
+    --cool:#5a9bd8;
+    --teal:#4bb3b8;
+    --sans:'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --mono:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    overflow-x:hidden;
+    font:400 14px/1.45 var(--sans);
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  .wrap{max-width:1160px;margin:0 auto;padding:24px 24px 56px}
+  @media (max-width:640px){ .wrap{padding:18px 14px 44px} }
+
+  /* header */
+  .top{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--line)}
+  h1{margin:0;font-size:23px;font-weight:700;letter-spacing:-.015em;line-height:1.2}
+  .sub{margin:6px 0 0;color:var(--muted);font-size:12.5px;line-height:1.5}
+  .sub a{color:var(--muted);text-decoration:underline;text-decoration-color:#3a4554;text-underline-offset:2px}
+  .sub a:hover{color:var(--ink)}
+
+  .seg{display:inline-flex;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px;flex:0 1 auto;max-width:100%}
+  .seg button{
+    border:0;background:transparent;color:var(--muted);
+    font:500 12px/1 var(--sans);padding:7px 11px;border-radius:6px;cursor:pointer;
+    min-height:30px;transition:background .12s,color .12s;
+  }
+  .seg button:hover{color:var(--ink)}
+  .seg button[aria-pressed="true"]{background:var(--panel-2);color:var(--ink);box-shadow:inset 0 0 0 1px #2e3947}
+  .seg button:focus-visible{outline:2px solid var(--cool);outline-offset:1px}
+  .seg-sm button{padding:5px 9px;font-size:11.5px;min-height:27px}
+
+  /* date bar */
+  .datebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 0 12px}
+  .top-ctrl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .head-ctrls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  .dategroup{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  #selCity{max-width:190px}
+  .navbtn{
+    width:38px;height:38px;border-radius:8px;border:1px solid var(--line);background:var(--panel);
+    color:var(--ink);font:500 18px/1 var(--sans);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
+    transition:background .12s,border-color .12s;padding:0;
+  }
+  .navbtn:hover{background:var(--panel-2);border-color:#303b49}
+  .navbtn:focus-visible,.today-btn:focus-visible,select:focus-visible,.retry:focus-visible{outline:2px solid var(--cool);outline-offset:1px}
+  select{
+    appearance:none;-webkit-appearance:none;
+    background-color:var(--panel);border:1px solid var(--line);color:var(--ink);
+    font:600 14px/1 var(--sans);padding:0 34px 0 13px;height:38px;border-radius:8px;cursor:pointer;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239aa7b6' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 12px center;
+  }
+  select:hover{border-color:#303b49}
+  select option{background:#141920;color:var(--ink)}
+  .today-btn{
+    height:38px;padding:0 13px;border-radius:8px;border:1px solid var(--line);background:var(--panel);
+    color:var(--muted);font:500 12.5px var(--sans);cursor:pointer;transition:background .12s,color .12s;
+  }
+  .today-btn:hover{background:var(--panel-2);color:var(--ink)}
+
+  .dayline{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 14px;font-size:13px;color:var(--muted);line-height:1.5}
+  .dayline .dl-date{font-weight:600;color:var(--ink)}
+
+  .spin{width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--warm);border-radius:50%;animation:sp .8s linear infinite;flex:0 0 auto}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){ *{transition:none!important} }
+
+  /* panels */
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:15px 17px 13px;margin-bottom:16px;min-width:0}
+  .panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-bottom:8px}
+  h2{margin:0;font-size:13.5px;font-weight:600;letter-spacing:.005em}
+  .hint{font-size:11.5px;color:var(--dim)}
+  .chart-hint{margin:8px 0 0}
+  .chart-panel{container-type:inline-size}
+  .chart-slot{height:380px}
+  @container (max-width:559px){.chart-slot{height:300px}}
+  @supports not (container-type:inline-size){@media (max-width:640px){.chart-slot{height:300px}}}
+  .plot-shell,.chart{width:100%;height:100%;min-width:0;min-height:0}
+  .chart{position:relative}
+  .chart:focus-visible{outline:2px solid var(--cool);outline-offset:2px;border-radius:6px}
+  .chart svg [data-year]{transition:opacity 160ms ease-out}
+  .chart svg{display:block;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .chart text{font-family:var(--mono);font-size:10.5px;fill:var(--muted)}
+  .chart-msg{display:flex;align-items:center;justify-content:center;gap:10px;height:100%;color:var(--muted);font-size:13px;text-align:center;padding:0 12px}
+  .chart-msg.err{color:#f0a58f;flex-wrap:wrap}
+  .chart-msg .retry{
+    border:1px solid var(--line);background:var(--panel);color:var(--ink);
+    font:500 12.5px var(--sans);padding:7px 12px;border-radius:7px;cursor:pointer;min-height:32px;
+  }
+  .chart-msg .retry:hover{background:var(--panel-2)}
+
+  /* year chips (legend) */
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .chip{
+    display:inline-flex;align-items:center;gap:7px;padding:5px 9px;min-height:32px;border-radius:8px;
+    border:1px solid var(--line);background:var(--panel-2);color:var(--ink);
+    font:500 12px/1 var(--mono);cursor:pointer;transition:border-color .12s,opacity .12s;
+  }
+  .chip:hover{border-color:#3a4655}
+  .chip:focus-visible{outline:2px solid var(--cool);outline-offset:1px}
+  .chip[aria-pressed="false"]{background:transparent;color:var(--dim);border-color:var(--line-soft)}
+  .chip[aria-pressed="false"] .chip-dot{opacity:.28}
+  .chip[aria-pressed="false"] .chip-tag{opacity:.5}
+  .chip.na{opacity:.45;cursor:default}
+  .chip-dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:0 0 auto}
+  .chip-tag{font:500 10px var(--sans);color:var(--muted);letter-spacing:.02em}
+
+  /* table */
+  .table-scroll{overflow-x:auto;margin:2px -4px 0;padding:0 4px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:840px}
+  th{font-weight:500;color:var(--muted);text-align:right;padding:7px 9px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:11.5px;font-family:var(--mono)}
+  td{text-align:right;padding:8px 9px;border-bottom:1px solid var(--line-soft);font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  th:first-child,td:first-child{text-align:left}
+  th .th-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:0}
+  th.cur{color:var(--ink)}
+  th.na{color:var(--dim)}
+  th.hour-col,td.hour-col{position:sticky;left:0;background:var(--panel);z-index:1;color:var(--muted);font-weight:400}
+  .period-link{font:inherit;color:var(--cool);background:transparent;border:0;border-radius:4px;min-width:32px;min-height:30px;padding:2px 5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+  .period-link:hover{color:var(--ink)}
+  .period-link:focus-visible{outline:2px solid var(--cool);outline-offset:1px}
+  td.curcol{background:#19222d}
+  td.na{color:var(--dim)}
+  sup.part{color:var(--dim);font-size:9px;font-weight:400;margin-left:1px}
+
+  .foot{margin-top:22px;color:var(--dim);font-size:12px;line-height:1.65;max-width:860px}
+  .foot a{color:var(--muted)}
+
+  /* tooltip */
+  #tip{
+    position:fixed;left:0;top:0;z-index:60;pointer-events:none;
+    background:#0b0f14f2;border:1px solid #2b3542;border-radius:8px;
+    padding:9px 11px;font-size:12px;min-width:170px;max-width:min(290px,calc(100vw - 16px));
+    box-shadow:0 10px 30px #000b;opacity:0;transition:opacity .08s;
+  }
+  #tip.show{opacity:1}
+  #tip .t-title{font-weight:600;font-size:12.5px;margin-bottom:1px}
+  #tip .t-sub{color:var(--muted);font-size:11.5px;margin-bottom:5px}
+  #tip .row{display:flex;justify-content:space-between;gap:16px;padding:1.5px 0;color:var(--muted)}
+  #tip .row b{color:var(--ink);font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums}
+  .temp-cold{color:#8bd4ff;font-weight:700;white-space:nowrap}
+  .temp-warm{color:#ffb454;font-weight:700;white-space:nowrap}
+  .temp-arrow{font-size:.85em;margin-inline-end:2px}
+  #tip .row.sep{margin-top:5px;padding-top:6px;border-top:1px solid var(--line)}
+  #tip .tl{display:inline-flex;align-items:center;gap:6px}
+  #tip .sw-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:0 0 auto}
+  #tip .t-note{color:var(--dim);font-size:11px;margin-top:4px}
+  .archive-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:8px}
+  .expand-btn{display:inline-flex;align-items:center;gap:7px;color:var(--ink)}
+  .expand-btn svg{color:var(--cool);flex:none}
+  .expand-btn:disabled{opacity:.45;cursor:default}
+  @media (pointer:coarse){.expand-btn{min-height:44px}}
+
+  html:has(.chart-screen[open]){overflow:hidden}
+  .chart-screen{
+    position:fixed;inset:0;margin:0;border:0;box-sizing:border-box;
+    width:100%;height:100%;height:100dvh;max-width:none;max-height:none;overflow:hidden;
+    padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+    background:var(--bg);color:var(--ink);
+  }
+  .chart-screen[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px}
+  .chart-screen::backdrop{background:var(--bg)}
+  .chart-screen-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  .chart-screen-head h2{font-size:clamp(16px,2.4vw,22px);line-height:1.2;text-wrap:pretty}
+  .chart-screen-meta{margin:3px 0 0;color:var(--muted);font-size:12px}
+  .chart-screen-close{width:44px;height:44px;flex:0 0 44px;font-size:25px}
+  .expanded-slot{min-width:0;min-height:0}
+  .live-panel summary{cursor:pointer;font-weight:600}
+  .live-body{display:grid;gap:8px;margin-top:10px}
+  .live-body p{margin:0}
+  .live-now{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin:0}
+  .live-now dt,.forecast-grid small{color:var(--muted);font-size:11px}
+  .live-now dd{margin:0;color:var(--ink);font:14px var(--mono)}
+  .forecast-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:6px}
+  .forecast-grid article{padding:6px 8px;border:1px solid var(--line-soft);border-radius:7px}
+  .forecast-grid article[data-selected]{border-color:var(--cool)}
+  .forecast-grid b,.forecast-grid small{display:block}
+  .forecast-grid b{font:12px var(--mono)}
+  .live-body button{justify-self:start}
+  #tip .tip-na .tl,#tip .tip-na b{color:var(--muted);font-weight:400}
+  #tip .tip-na .sw-dot{opacity:.36}
+  .chart-msg:has(+.missing-years){height:42%;min-height:78px}
+  .missing-years{display:block;text-align:center;padding:0 8px 8px;max-height:58%;overflow:auto;color:var(--muted);font-size:12px}
+
+  /* Comparison layout and settings */
+  .top{align-items:center;gap:10px 18px;padding-bottom:12px}
+  h1{font-size:clamp(24px,3vw,32px);letter-spacing:-.035em}
+  .datebar{margin:12px 0 14px}
+  .top-ctrl .seg button{min-height:36px}
+  .chart-panel-head{display:grid;gap:10px;margin-bottom:10px}
+  .comparison-head{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
+  .comparison-head h2{font-size:clamp(16px,2vw,20px);letter-spacing:-.012em;line-height:1.25;text-wrap:pretty}
+  .chart-panel-head .head-ctrls{justify-content:flex-start}
+  .chart-panel .dayline{margin:12px 0 0}
+  #comparisonSettings{height:auto;min-height:36px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+  #comparisonSettings svg{color:var(--dim);flex-shrink:0}
+  .live-panel{margin-block:0 16px}
+  .sr-only,.year-tile input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+  .settings-dialog{
+    position:fixed;inset:auto;top:var(--settings-top,12px);left:var(--settings-left,12px);margin:0;
+    width:min(420px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 24px);overflow:auto;
+    background:var(--panel);color:var(--ink);border:1px solid #344252;border-radius:14px;
+    padding:16px;box-shadow:0 14px 44px #0009;overscroll-behavior:contain;
+  }
+  .settings-dialog[open]{animation:settings-in 150ms ease-out}
+  @keyframes settings-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .settings-dialog::backdrop{background:#080b1040}
+  .settings-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+  .settings-head h2{font-size:16px}
+  .settings-head h2:focus{outline:none}
+  .settings-close{width:36px;height:36px;font-size:22px}
+  .settings-label{margin:0 0 6px;color:var(--muted);font-size:12px}
+  .settings-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .settings-presets button{min-height:42px;height:auto;white-space:normal;text-align:left}
+  .settings-presets .custom-button{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .settings-presets button[aria-pressed=true],.year-tile:has(input:checked){background:#203448;color:#eaf4ff;border-color:#6b9ac2}
+  .settings-extra{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .settings-extra .settings-label{margin-bottom:0}
+  .settings-extra .seg button{min-height:34px;min-width:42px}
+  .year-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:7px;max-height:min(310px,42dvh);overflow:auto;padding:3px;overscroll-behavior:contain}
+  .year-tile{position:relative;display:grid;place-items:center;min-height:44px;border:1px solid var(--line);border-radius:8px;background:#191f28;color:var(--ink);cursor:pointer;font:500 13px var(--mono);transition:background-color 140ms,border-color 140ms,color 140ms}
+  @media (hover:hover){
+    .year-tile:not(:has(input:disabled)):hover{background:#29394a;border-color:#657b91}
+    .year-tile:has(input:checked):hover{background:#29455d;border-color:#8ab5d9}
+  }
+  .year-tile:has(input:focus-visible){outline:2px solid #b4ddff;outline-offset:1px}
+  .year-tile:has(input:disabled){opacity:.45;cursor:default}
+  .picker-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:11px}
+  .picker-actions .today-btn{min-height:42px;height:auto}
+  #applyYears:not(:disabled){background:#bfddf5;border-color:#bfddf5;color:#10243a;font-weight:700}
+  #applyYears:not(:disabled):hover{background:#d9ecfc}
+  #applyYears:disabled{opacity:.55;cursor:default}
+  @media (max-width:640px){
+    .wrap{padding-top:14px}
+    .top{gap:8px;padding-bottom:8px}
+    .top-ctrl{width:100%;margin-top:1px}
+    .top-ctrl .seg{flex-wrap:nowrap}
+    .top-ctrl .seg button{min-height:38px}
+    .datebar{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:8px 0 10px}
+    .dategroup{display:grid;grid-template-columns:40px 48px minmax(72px,1fr) 40px auto;gap:5px}
+    .dategroup[data-mode=month]{grid-template-columns:40px minmax(72px,1fr) 40px auto}
+    .dategroup select,.dategroup .navbtn{width:100%;min-width:0}
+    .dategroup select{padding-left:8px;padding-right:19px;background-position:right 6px center;font-size:13px}
+    .dategroup .today-btn{padding-inline:7px}
+    #selCity{max-width:100%;width:min(100%,190px)}
+    .chart-panel{padding:12px 12px 13px}
+    .chart-panel-head{gap:7px;margin-bottom:6px}
+    .chart-panel-head .seg-sm button{min-height:32px;padding-inline:8px}
+    #comparisonSettings{min-height:38px}
+    .settings-dialog{inset:auto 0 0;width:100%;max-height:min(87dvh,720px);border-radius:16px 16px 0 0;padding:14px 14px max(16px,env(safe-area-inset-bottom))}
+    .settings-dialog::backdrop{background:#080b1099}
+    .settings-close,.settings-presets button,.settings-extra .seg button,.picker-actions .today-btn{min-height:44px}
+    .settings-close{width:44px}
+  }
+  @media (prefers-reduced-motion:reduce){.settings-dialog[open],.spin{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Архів погоди</h1>
+      <p class="sub" id="sub">Завантажуємо дані Open-Meteo…</p>
+    </div>
+    <div class="top-ctrl">
+      <div class="seg" role="group" aria-label="Режим графіка">
+        <button type="button" data-view="hour" aria-pressed="true">День</button>
+        <button type="button" data-view="month" aria-pressed="false">Місяць</button>
+        <button type="button" data-view="year" aria-pressed="false">12 місяців</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="datebar">
+    <select id="selCity" aria-label="Місто"></select>
+    <div class="dategroup" id="dategroup">
+      <button type="button" class="navbtn" id="prevDay" aria-label="Попередній день">‹</button>
+      <select id="selDay" aria-label="День"></select>
+      <select id="selMonth" aria-label="Місяць"></select>
+      <button type="button" class="navbtn" id="nextDay" aria-label="Наступний день">›</button>
+      <button type="button" class="today-btn" id="btnToday">Сьогодні</button>
+    </div>
+  </div>
+
+  <dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle">
+    <div class="settings-head">
+      <h2 id="settingsTitle" tabindex="-1">Налаштування порівняння</h2>
+      <button type="button" class="navbtn settings-close" id="closeSettings" aria-label="Закрити налаштування">×</button>
+    </div>
+    <div id="settingsOverview">
+      <p class="settings-label" id="yearPresetLabel">Роки для порівняння</p>
+      <div class="settings-presets" role="group" aria-labelledby="yearPresetLabel">
+        <button type="button" class="today-btn" data-years="3" aria-pressed="true">Останні 3 роки</button>
+        <button type="button" class="today-btn" data-years="5" aria-pressed="false">Останні 5 років</button>
+        <button type="button" class="today-btn" data-years="10" aria-pressed="false">Останні 10 років</button>
+        <button type="button" class="today-btn" data-years="15" aria-pressed="false">Останні 15 років</button>
+        <button type="button" class="today-btn custom-button" data-custom-years aria-controls="yearPicker"><span>Вибрати роки…</span><span aria-hidden="true">›</span></button>
+      </div>
+      <div class="settings-extra">
+        <span class="settings-label" id="unitsLabel">Одиниці температури</span>
+        <div class="seg" role="group" aria-labelledby="unitsLabel">
+          <button type="button" id="uC" aria-pressed="true">°C</button>
+          <button type="button" id="uF" aria-pressed="false">°F</button>
+        </div>
+      </div>
+    </div>
+    <section id="yearPicker" aria-labelledby="settingsTitle" hidden>
+      <p class="settings-label">Від 1940 року · не більше 15 одночасно</p>
+      <div class="year-options" id="yearOptions" role="group" aria-label="Доступні роки"></div>
+      <div class="picker-actions">
+        <span class="hint" id="yearCount" role="status"></span>
+        <button type="button" class="today-btn" id="cancelYears">Скасувати</button>
+        <button type="button" class="today-btn" id="applyYears">Застосувати</button>
+      </div>
+    </section>
+  </dialog>
+
+  <main>
+    <section class="panel chart-panel" aria-labelledby="chart-title">
+      <div class="chart-panel-head">
+        <div class="comparison-head">
+          <h2 id="chart-title">Температура по годинах</h2>
+          <button type="button" id="comparisonSettings" class="today-btn" aria-haspopup="dialog" aria-controls="settingsDialog" aria-expanded="false" aria-describedby="comparisonHelp">
+            <span id="comparisonLabel">Останні 3 роки</span>
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <span id="comparisonHelp" class="sr-only">Налаштування порівняння: роки й одиниці температури</span>
+        </div>
+        <div class="head-ctrls">
+          <div class="seg seg-sm" role="group" aria-label="Показник">
+            <button type="button" data-metric="temp" aria-pressed="true">Температура</button>
+            <button type="button" data-metric="feels" aria-pressed="false">Відчувається як</button>
+            <button type="button" data-metric="wind" aria-pressed="false">Вітер</button>
+            <button type="button" data-metric="precip" aria-pressed="false">Опади</button>
+            <button type="button" data-metric="hum" aria-pressed="false">Вологість</button>
+          </div>
+        </div>
+      </div>
+      <div class="chart-slot" id="inlineChartSlot">
+        <div class="plot-shell" id="plotShell">
+          <div class="chart" id="chart" role="group" aria-labelledby="chart-title" aria-busy="true">
+            <div class="chart-msg"><span class="spin" aria-hidden="true"></span>Завантажуємо дані Open-Meteo…</div>
+          </div>
+          <p id="chart-keys" class="sr-only"></p>
+          <div id="chart-status" class="sr-only" role="status" aria-atomic="true"></div>
+          <div id="tip" role="tooltip"></div>
+        </div>
+      </div>
+      <div class="chips" id="chips" role="group" aria-label="Роки"></div>
+      <div class="archive-tools">
+        <button type="button" class="today-btn expand-btn" id="expandChart" aria-haspopup="dialog" aria-controls="chartScreen" aria-expanded="false" disabled>
+          <svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5h-4v4m9-4h4v4m0 5v4h-4m-5 0h-4v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Розгорнути графік
+        </button>
+        <button type="button" class="today-btn" id="refreshArchive">Оновити архів</button>
+        <span class="hint" id="archiveStamp" role="status"></span>
+      </div>
+      <p class="hint chart-hint" id="chart-hint">Час указано за Києвом. Наведіть курсор або торкніться потрібної години, щоб побачити значення за всі роки. Натисніть на рік у легенді, щоб приховати або показати його лінію.</p>
+      <div class="dayline" id="dayline" hidden></div>
+    </section>
+
+    <details class="panel live-panel" id="forecast">
+      <summary>Погода зараз і прогноз</summary>
+      <div class="live-body" id="forecastBody">
+        <p class="hint">Модельні дані <a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener noreferrer">Open-Meteo Forecast API</a>. Вони не входять до історичних графіків.</p>
+        <p id="forecastState" class="hint" role="status"></p>
+        <dl class="live-now" id="forecastNow" hidden></dl>
+        <div class="forecast-grid" id="forecastDays"></div>
+        <button type="button" class="today-btn" id="forecastRefresh">Оновити прогноз</button>
+      </div>
+    </details>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 id="table-title">По годинах</h2>
+        <span class="hint" id="table-hint"></span>
+      </div>
+      <div class="table-scroll"><table id="year-table"></table></div>
+    </section>
+
+    <p class="foot" id="foot"></p>
+  </main>
+</div>
+<dialog class="chart-screen" id="chartScreen" aria-labelledby="expandedChartTitle" aria-describedby="expandedChartMeta">
+  <div class="chart-screen-head">
+    <div>
+      <h2 id="expandedChartTitle">Графік погоди</h2>
+      <p id="expandedChartMeta" class="chart-screen-meta"></p>
+    </div>
+    <button type="button" class="navbtn chart-screen-close" id="closeChart" aria-label="Закрити розгорнутий графік" autofocus>×</button>
+  </div>
+  <div class="expanded-slot" id="expandedChartSlot"></div>
+</dialog>
+<noscript><p style="padding:20px">Для роботи застосунку потрібен JavaScript.</p></noscript>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ── Конфігурація ─────────────────────────────────────────────── */
+  const CFG = { tz: 'Europe/Kyiv', defaultSpan: 3, maxYears: 15, minYear: 1940 };
+  const YEAR_PRESETS = [3, 5, 10, 15];
+  const CITIES = [
+    { name: 'Вінниця', lat: 49.2322, lon: 28.4687 },
+    { name: 'Дніпро', lat: 48.4666, lon: 35.0407 },
+    { name: 'Донецьк', lat: 48.0230, lon: 37.8022 },
+    { name: 'Житомир', lat: 50.2623, lon: 28.6791 },
+    { name: 'Запоріжжя', lat: 47.8517, lon: 35.1171 },
+    { name: 'Івано-Франківськ', lat: 48.9231, lon: 24.7125 },
+    { name: 'Київ', lat: 50.4501, lon: 30.5234 },
+    { name: 'Кропивницький', lat: 48.5083, lon: 32.2662 },
+    { name: 'Луганськ', lat: 48.5681, lon: 39.3055 },
+    { name: 'Луцьк', lat: 50.7578, lon: 25.3502 },
+    { name: 'Львів', lat: 49.8383, lon: 24.0232 },
+    { name: 'Миколаїв', lat: 46.9763, lon: 31.9930 },
+    { name: 'Одеса', lat: 46.4857, lon: 30.7438 },
+    { name: 'Полтава', lat: 49.5892, lon: 34.5537 },
+    { name: 'Рівне', lat: 50.6204, lon: 26.2370 },
+    { name: 'Сімферополь', lat: 44.9572, lon: 34.1108 },
+    { name: 'Суми', lat: 50.9174, lon: 34.7991 },
+    { name: 'Тернопіль', lat: 49.5540, lon: 25.5907 },
+    { name: 'Ужгород', lat: 48.6242, lon: 22.2947 },
+    { name: 'Харків', lat: 49.9818, lon: 36.2548 },
+    { name: 'Херсон', lat: 46.6369, lon: 32.6146 },
+    { name: 'Хмельницький', lat: 49.4183, lon: 26.9794 },
+    { name: 'Черкаси', lat: 49.4445, lon: 32.0574 },
+    { name: 'Чернігів', lat: 51.5054, lon: 31.2866 },
+    { name: 'Чернівці', lat: 48.2904, lon: 25.9324 },
+  ];
+  const DEFAULT_CITY = Math.max(0, CITIES.findIndex(c => c.name === 'Київ'));
+  const API = 'https://archive-api.open-meteo.com/v1/archive';
+  const HOURLY = 'temperature_2m,apparent_temperature,precipitation,wind_speed_10m,relative_humidity_2m';
+  const DAILY = 'weather_code';
+  const FORECAST_API = 'https://api.open-meteo.com/v1/forecast';
+
+  const MONTHS = ['січень','лютий','березень','квітень','травень','червень','липень','серпень','вересень','жовтень','листопад','грудень'];
+  const MONTHS_GEN = ['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
+  const MONTHS_SHORT = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
+  const MONTHS_PREP = ['січні', 'лютому', 'березні', 'квітні', 'травні', 'червні', 'липні', 'серпні', 'вересні', 'жовтні', 'листопаді', 'грудні'];
+  const MAXDAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+  const WMO = {
+    0:'Ясно', 1:'Переважно ясно', 2:'Мінлива хмарність', 3:'Хмарно',
+    45:'Туман', 48:'Туман із памороззю', 51:'Слабка мряка', 53:'Помірна мряка', 55:'Сильна мряка',
+    56:'Крижана мряка', 57:'Сильна крижана мряка', 61:'Невеликий дощ', 63:'Помірний дощ', 65:'Сильний дощ',
+    66:'Крижаний дощ', 67:'Сильний крижаний дощ', 71:'Невеликий сніг', 73:'Помірний сніг', 75:'Сильний сніг',
+    77:'Снігова крупа', 80:'Невелика злива', 81:'Злива', 82:'Сильна злива',
+    85:'Невеликий снігопад', 86:'Сильний снігопад', 95:'Гроза', 96:'Гроза з градом',
+    97:'Сильна гроза', 99:'Гроза із сильним градом'
+  };
+
+  /* ── Роки й кольори ліній ───────────────────────────────────────── */
+  // Межа API — UTC; календар і позначки майбутнього — за київським часом.
+  const apiMaxIso = () => new Date().toISOString().slice(0, 10);
+  const kyivDateFmt = new Intl.DateTimeFormat('sv-SE', { timeZone: CFG.tz, year: 'numeric', month: '2-digit', day: '2-digit' });
+  const kyivToday = () => kyivDateFmt.format(new Date());
+  function startDay() {
+    const [y, m, d] = kyivToday().split('-').map(Number);
+    return new Date(y, m - 1, d, 12);
+  }
+  const START_DAY = startDay();
+  const CUR_YEAR = Number(kyivToday().slice(0, 4));
+  const recentYears = n => Array.from({ length: n }, (_, i) => CUR_YEAR - i);
+  let yearMode = String(CFG.defaultSpan), YEARS = recentYears(CFG.defaultSpan);
+  let customYears = [], draftYears = null;
+  const allowedYear = y => Number.isInteger(y) && y >= CFG.minYear && y <= CUR_YEAR;
+  function normalizeYears(values) {
+    return Array.isArray(values) ? [...new Set(values.filter(allowedYear))].sort((a, b) => b - a).slice(0, CFG.maxYears) : [];
+  }
+
+  const CUR_COLOR = '#ffb454';
+  const PALETTE = ['#7aa2f7', '#9ece6a', '#f7768e', '#bb9af7', '#7dcfff', '#73daca', '#e26fb2', '#a9b1d6', '#f3ede2', '#ee8d69', '#bbd04b', '#5ce3b8', '#e197e7', '#76b6bc', '#e1c697'];
+  const YEAR_COLOR = new Map();
+  function colorYears() {
+    YEAR_COLOR.clear();
+    const used = new Set();
+    for (const y of YEARS) {
+      const i = (CUR_YEAR - y - 1 + PALETTE.length) % PALETTE.length;
+      const preferred = PALETTE[i];
+      const color = y === CUR_YEAR ? CUR_COLOR : used.has(preferred) ? PALETTE.find(c => !used.has(c)) : preferred;
+      used.add(color);
+      YEAR_COLOR.set(y, color);
+    }
+  }
+  colorYears();
+
+  function chooseYears(mode, years) {
+    const normalized = normalizeYears(years);
+    if (normalized.length) customYears = normalized;
+    if (mode === 'custom' && customYears.length) {
+      yearMode = 'custom'; YEARS = [...customYears];
+    } else if (YEAR_PRESETS.includes(Number(mode))) {
+      yearMode = String(mode); YEARS = recentYears(Number(mode));
+    } else return;
+    colorYears();
+    focusYear = null;
+  }
+
+  function yearsLabel() {
+    const first = YEARS[YEARS.length - 1], last = YEARS[0];
+    if (YEARS.length === 1) return String(last);
+    return last - first + 1 === YEARS.length ? `${first}–${last}` : YEARS.length <= 4 ? YEARS.join(', ') : `Вибрано років: ${YEARS.length}`;
+  }
+
+  /* ── Стан ────────────────────────────────────────────────── */
+  let sel = { m: START_DAY.getMonth(), d: START_DAY.getDate() };
+  let view = 'hour';       // 'hour' | 'month' | 'year'
+  let cityIdx = DEFAULT_CITY;
+  const city = () => CITIES[cityIdx];
+  let unit = 'C';
+  let metric = 'temp';
+  let DATA = null;
+  let MONTH_DATA = null;
+  const CACHE = new Map();
+  const MONTH_CACHE = new Map();
+  const hidden = new Set();
+  const PREFS_KEY = 'weather-archive:preferences:v1';
+  let focusYear = null;
+  let reqId = 0, archiveController = null;
+  let CH = null;
+  let lastChartW = 0, lastChartH = 0;
+
+  /* ── Форматування ───────────────────────────────────────────── */
+  const UK1 = new Intl.NumberFormat('uk-UA', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const UK0 = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 0 });
+  const fmtN = (v, d = 1) => {
+    if (v == null || !isFinite(v)) return '—';
+    let s = (d ? UK1.format(v) : UK0.format(v)).replace('-', '−');
+    if (/^−0([.,]0+)?$/.test(s)) s = s.slice(1);
+    return s;
+  };
+  const tc = c => unit === 'C' ? c : c * 9 / 5 + 32;
+  const tu = () => '°' + unit;
+  const fmtT = (c, d = 1, withUnit = true) => (c == null ? '—' : `${fmtN(tc(c), d)}°${withUnit ? unit : ''}`);
+  const pad2 = n => String(n).padStart(2, '0');
+  const isoOf = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  const mdKey = () => `${pad2(sel.m + 1)}-${pad2(sel.d)}`;
+  const fmtDateNum = iso => { const p = iso.split('-'); return `${p[2]}.${p[1]}.${p[0]}`; };
+  const fmtDayMonth = () => `${sel.d} ${MONTHS_GEN[sel.m]}`;
+  const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+
+  /* ── Показники графіка ───────────────────────────────────────── */
+  const METRICS = {
+    temp: {
+      field: 'temp', label: 'Температура', unit: () => tu(),
+      conv: v => tc(v), fmt: v => fmtT(v, 1), cell: v => fmtN(tc(v), 1),
+      delta: d => `${fmtN(d, 1)}${tu()}`, padMin: 1, zeroFloor: false
+    },
+    feels: {
+      field: 'feels', label: 'Відчутна температура', unit: () => tu(),
+      conv: v => tc(v), fmt: v => fmtT(v, 1), cell: v => fmtN(tc(v), 1),
+      delta: d => `${fmtN(d, 1)}${tu()}`, padMin: 1, zeroFloor: false
+    },
+    wind: {
+      field: 'wind', label: 'Швидкість вітру', unit: () => 'км/год',
+      conv: v => v, fmt: v => fmtN(v, 0) + ' км/год', cell: v => fmtN(v, 0),
+      delta: d => fmtN(d, 0) + ' км/год', padMin: 1, zeroFloor: true
+    },
+    precip: {
+      field: 'precip', label: 'Опади', unit: () => 'мм',
+      conv: v => v, fmt: v => fmtN(v, 1) + ' мм', cell: v => fmtN(v, 1),
+      delta: d => fmtN(d, 1) + ' мм', padMin: 0.2, zeroFloor: true
+    },
+    hum: {
+      field: 'hum', label: 'Відносна вологість', unit: () => '%',
+      conv: v => v, fmt: v => fmtN(v, 0) + ' %', cell: v => fmtN(v, 0),
+      delta: d => fmtN(d, 0) + ' %', padMin: 2, zeroFloor: false
+    }
+  };
+  // короткі підписи для заголовків і підказок
+  const SHORT = { temp: 'Температура', feels: 'Відчутна температура', wind: 'Вітер', precip: 'Опади', hum: 'Вологість' };
+
+  /* ── DOM helpers ──────────────────────────────────────────────── */
+  const NS = 'http://www.w3.org/2000/svg';
+  function sEl(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    if (attrs) for (const k in attrs) if (attrs[k] != null) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  const $ = id => document.getElementById(id);
+
+  const tip = $('tip');
+  function showTip(html, cx, cy) {
+    tip.innerHTML = html;
+    tip.classList.add('show');
+    const r = tip.getBoundingClientRect();
+    let x = cx + 16, y = cy - r.height - 12;
+    if (x + r.width > window.innerWidth - 8) x = cx - r.width - 16;
+    if (x < 8) x = 8;
+    if (y < 8) y = cy + 20;
+    if (y + r.height > window.innerHeight - 8) y = Math.max(8, window.innerHeight - r.height - 8);
+    tip.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  }
+  function hideTip() { tip.classList.remove('show'); }
+
+  /* ── Шкали ────────────────────────────────────────────────────── */
+  function niceTicks(min, max, count) {
+    const span = max - min || 1;
+    const raw = span / Math.max(1, count);
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const n = raw / mag;
+    const step = (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 6 ? 5 : 10) * mag;
+    const out = [];
+    const start = Math.floor(min / step + 1e-9) * step;
+    for (let v = start; v <= max + step * 1e-6; v += step) out.push(Math.round(v * 1e6) / 1e6);
+    while (out[out.length - 1] < max - 1e-9) out.push(Math.round((out[out.length - 1] + step) * 1e6) / 1e6);
+    return out;
+  }
+
+  /* ── Завантаження погодинних даних ────────────────────────────────── */
+  const tzFmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: CFG.tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false
+  });
+  function localParts(epochMs) {
+    const o = {};
+    for (const p of tzFmt.formatToParts(new Date(epochMs))) o[p.type] = p.value;
+    return { date: `${o.year}-${o.month}-${o.day}`, hour: o.hour === '24' ? 0 : +o.hour };
+  }
+  const FIELDS = {
+    temperature_2m: 'temp', apparent_temperature: 'feels', precipitation: 'precip',
+    wind_speed_10m: 'wind', relative_humidity_2m: 'hum'
+  };
+
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  class WeatherError extends Error {}
+  const networkError = () => new WeatherError('не вдалося зв’язатися з Open-Meteo');
+
+  async function requestJSON(url, signal) {
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    if (signal?.aborted) throw signal.reason;
+    signal?.addEventListener('abort', abort, { once: true });
+    const timer = setTimeout(abort, 12000);
+    try {
+      const res = await fetch(url, { signal: controller.signal, cache: 'no-cache' });
+      return { res, body: await res.json().catch(() => null) };
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
+    }
+  }
+
+  async function apiGet(q, signal, endpoint = API) {
+    const params = new URLSearchParams(q);
+    let lastErr, pause = 0;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (pause) await sleep(pause);
+      if (signal?.aborted) throw signal.reason;
+      pause = 1200 * (attempt + 1);
+      try {
+        const { res, body } = await requestJSON(`${endpoint}?${params}`, signal);
+        if (endpoint === API && res.status === 400 && /allowed range/i.test(body?.reason || '')) {
+          const allowed = body.reason.match(/to (\d{4}-\d{2}-\d{2})/i)?.[1];
+          const end = params.get('end_date');
+          if (allowed && allowed < end && allowed >= params.get('start_date')) {
+            params.set('end_date', allowed);
+            lastErr = new WeatherError('дата поза доступним діапазоном архіву');
+            pause = 0;
+            continue;
+          }
+        }
+        if (res.status === 429 || res.status >= 500) {
+          const msg = res.status === 429 ? 'забагато запитів' : 'сервіс тимчасово недоступний';
+          lastErr = new WeatherError(`${msg} (HTTP ${res.status})`);
+          const retry = res.headers.get('Retry-After');
+          const ms = retry && /^\d+$/.test(retry) ? Number(retry) * 1000 : retry ? Date.parse(retry) - Date.now() : 0;
+          if (Number.isFinite(ms) && ms > 5000) break;
+          pause = Math.max(pause, Number.isFinite(ms) ? ms : 0);
+          continue;
+        }
+        if (!res.ok) throw new WeatherError(`сервіс відхилив запит (HTTP ${res.status})`);
+        if (!body || typeof body !== 'object') throw new WeatherError('сервіс повернув некоректні дані');
+        if (body.error) throw new WeatherError('Open-Meteo не зміг опрацювати запит');
+        return body;
+      } catch (e) {
+        if (signal?.aborted) throw signal.reason;
+        if (e instanceof WeatherError) throw e;
+        lastErr = networkError();
+      }
+    }
+    throw lastErr || networkError();
+  }
+
+  async function mapLimit(items, limit, fn, signal) {
+    const out = new Array(items.length);
+    let next = 0;
+    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (!signal?.aborted) {
+        const k = next++;
+        if (k >= items.length) return;
+        try { out[k] = { ok: true, value: await fn(items[k]) }; }
+        catch (error) { out[k] = { ok: false, error }; }
+      }
+    }));
+    if (signal?.aborted) throw signal.reason;
+    return out;
+  }
+
+  const FRESH_MS = 15 * 60 * 1000;
+  function cacheGet(cache, key, ttl) {
+    const entry = cache.get(key);
+    if (!entry || Date.now() - entry.at > ttl) return null;
+    // Retain recently used entries if the cache reaches its bound.
+    cache.delete(key); cache.set(key, entry);
+    return entry;
+  }
+  function cachePut(cache, key, value, limit) {
+    const entry = { at: Date.now(), value };
+    cache.delete(key); cache.set(key, entry);
+    if (cache.size > limit) cache.delete(cache.keys().next().value);
+    return entry;
+  }
+  const dailyKey = (ci, y) => `${ci}|${y}`;
+  const hourlyKey = (ci, y, md) => `${ci}|${y}-${md}`;
+  const isArchiveRecent = iso => iso >= new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+  function dateStatus(iso) {
+    if (iso.endsWith('-02-29') && !isLeap(Number(iso.slice(0, 4)))) return 'Немає такої дати';
+    if (iso > kyivToday()) return 'Майбутня дата';
+    return 'Даних в архіві немає';
+  }
+  const API_FAILED = 'Не вдалося завантажити';
+
+  async function fetchYear(y, md, c, signal) {
+    const iso = `${y}-${md}`;
+
+    // вікно «попередня доба + вибрана доба»: з timeformat=unixtime це охоплює
+    // весь день 00:00–23:00 за місцевим часом, з урахуванням літнього часу
+    const mdM = +md.slice(0, 2) - 1, mdD = +md.slice(3, 5);
+    const prev = iso < `${CFG.minYear}-01-02` ? iso : isoOf(new Date(y, mdM, mdD - 1, 12));
+    const q = new URLSearchParams({
+      latitude: c.lat, longitude: c.lon,
+      start_date: prev, end_date: iso,
+      hourly: HOURLY, daily: DAILY,
+      timezone: CFG.tz, timeformat: 'unixtime'
+    });
+    const j = await apiGet(q, signal);
+
+    const h = j.hourly || {};
+    const times = h.time || [];
+    const rec = { temp: new Array(24).fill(null), feels: new Array(24).fill(null), wind: new Array(24).fill(null), precip: new Array(24).fill(null), hum: new Array(24).fill(null) };
+    for (let i = 0; i < times.length; i++) {
+      const epoch = times[i] * 1000;
+      const lp = localParts(epoch);
+      if (epoch > Date.now() || lp.date !== iso || lp.hour < 0 || lp.hour > 23) continue;
+      for (const key in FIELDS) {
+        const arr = h[key];
+        if (!arr) continue;
+        const v = arr[i];
+        if (v != null) rec[FIELDS[key]][lp.hour] = v;
+      }
+    }
+    const meta = { lat: j.latitude, lon: j.longitude, elev: j.elevation };
+    const temps = rec.temp.filter(v => v != null);
+    if (!temps.length) return { y, iso, status: dateStatus(iso), rec: null, daily: null, meta };
+
+    let code = null;
+    const dt = (j.daily && j.daily.time) || [];
+    const di = dt.findIndex(t => localParts(t * 1000).date === iso);
+    if (di >= 0 && j.daily.weather_code) code = j.daily.weather_code[di];
+    return { y, iso, rec, daily: { tmin: Math.min(...temps), tmax: Math.max(...temps), code }, meta };
+  }
+
+  function showLoading(md) {
+    const d = sel.d + ' ' + MONTHS_GEN[sel.m];
+    $('dayline').hidden = true;
+    $('chart').innerHTML = `<div class="chart-msg"><span class="spin"></span>Завантажуємо дані: ${d} · ${yearsLabel()}…</div>`;
+    $('chart-status').textContent = `Завантажуємо дані: ${d} · ${yearsLabel()}…`;
+    $('chips').innerHTML = '';
+    CH = null;
+    $('year-table').innerHTML = '';
+    $('table-hint').textContent = '';
+    hideTip();
+  }
+
+  async function ensureData(md, signal) {
+    const ci = cityIdx, c = city(), selected = [...YEARS];
+    const found = new Map(), needed = [], entries = [];
+    for (const y of selected) {
+      const iso = `${y}-${md}`;
+      if ((md === '02-29' && !isLeap(y)) || iso > apiMaxIso() || iso > kyivToday()) {
+        found.set(y, { y, iso, status: dateStatus(iso) });
+        continue;
+      }
+      const entry = cacheGet(CACHE, hourlyKey(ci, y, md), isArchiveRecent(iso) ? FRESH_MS : Infinity);
+      if (entry) { found.set(y, entry.value); entries.push(entry); }
+      else needed.push(y);
+    }
+    if (needed.length) showLoading(md);
+    const results = await mapLimit(needed, 2, async y => {
+      const value = await fetchYear(y, md, c, signal);
+      const entry = value.rec ? cachePut(CACHE, hourlyKey(ci, y, md), value, 450) : { at: Date.now(), value };
+      entries.push(entry);
+      return value;
+    }, signal);
+    results.forEach((r, i) => {
+      const y = needed[i];
+      found.set(y, r.ok ? r.value : { y, iso: `${y}-${md}`, status: API_FAILED });
+    });
+    const failed = results.filter(r => !r.ok).length;
+    if (failed && !entries.length) throw results.find(r => !r.ok).error;
+    const years = selected.map(y => found.get(y));
+    const data = { md, cityIdx: ci, years, meta: years.find(r => r.meta)?.meta, updated: Math.max(0, ...entries.map(e => e.at)), failed };
+    DATA = data;
+    return data;
+  }
+
+  /* ── Завантаження денних даних (один запит за всі роки) ───────── */
+  function showMonthLoading() {
+    $('dayline').hidden = true;
+    $('chart').innerHTML = `<div class="chart-msg"><span class="spin"></span>Завантажуємо денні дані за ${yearsLabel()} (${city().name})…</div>`;
+    $('chart-status').textContent = `Завантажуємо денні дані за ${yearsLabel()} (${city().name})…`;
+    $('chips').innerHTML = '';
+    CH = null;
+    $('year-table').innerHTML = '';
+    $('table-hint').textContent = '';
+    hideTip();
+  }
+
+  function contiguousYears(years) {
+    const groups = [];
+    for (const y of [...years].sort((a, b) => a - b)) {
+      const last = groups[groups.length - 1];
+      if (last && last[last.length - 1] + 1 === y) last.push(y);
+      else groups.push([y]);
+    }
+    return groups;
+  }
+
+  async function fetchDailyYears(group, c, signal) {
+    const first = group[0], last = group[group.length - 1];
+    const end = `${last}-12-31`;
+    const q = new URLSearchParams({
+      latitude: c.lat, longitude: c.lon,
+      start_date: `${first}-01-01`, end_date: end < apiMaxIso() ? end : apiMaxIso(),
+      daily: 'temperature_2m_min,temperature_2m_max,apparent_temperature_mean,wind_speed_10m_mean,relative_humidity_2m_mean,precipitation_sum',
+      timezone: CFG.tz
+    });
+    const j = await apiGet(q, signal);
+    const d = j.daily;
+    if (!Array.isArray(d?.time)) throw new WeatherError('сервіс повернув некоректні денні дані');
+    const meta = { lat: j.latitude, lon: j.longitude, elev: j.elevation };
+    const years = new Map(group.map(y => [y, { days: new Map(), cells: new Map(), meta }]));
+    const fields = { feels: 'apparent_temperature_mean', wind: 'wind_speed_10m_mean', hum: 'relative_humidity_2m_mean', precip: 'precipitation_sum' };
+    const today = kyivToday();
+    for (let i = 0; i < d.time.length; i++) {
+      const iso = d.time[i];
+      if (iso > today) continue;
+      const y = +iso.slice(0, 4), m = +iso.slice(5, 7) - 1;
+      const year = years.get(y);
+      if (!year || m < 0 || m > 11) continue;
+      const k = y * 12 + m;
+      if (!year.days.has(k)) year.days.set(k, new Array(31).fill(null));
+      const row = { tmin: d.temperature_2m_min?.[i] ?? null, tmax: d.temperature_2m_max?.[i] ?? null };
+      for (const [key, source] of Object.entries(fields)) row[key] = d[source]?.[i] ?? null;
+      year.days.get(k)[+iso.slice(8, 10) - 1] = row;
+    }
+    for (const [y, year] of years) {
+      for (const [k, rows] of year.days) {
+        const days = rows.filter(Boolean), m = k - y * 12;
+        const lo = days.map(r => r.tmin).filter(Number.isFinite), hi = days.map(r => r.tmax).filter(Number.isFinite);
+        const counts = { temp: days.filter(r => Number.isFinite(r.tmin) && Number.isFinite(r.tmax)).length };
+        const cell = { counts, dim: new Date(y, m + 1, 0).getDate(), tmin: lo.length ? Math.min(...lo) : null, tmax: hi.length ? Math.max(...hi) : null };
+        for (const key of Object.keys(fields)) {
+          const values = days.map(r => r[key]).filter(Number.isFinite);
+          counts[key] = values.length;
+          cell[key] = values.length ? values.reduce((a, v) => a + v, 0) / (key === 'precip' ? 1 : values.length) : null;
+        }
+        year.cells.set(k, cell);
+      }
+    }
+    return years;
+  }
+
+  async function ensureMonthData(signal) {
+    const c = city(), ci = cityIdx, selected = [...YEARS];
+    const entries = [], needed = [];
+    for (const y of selected) {
+      const entry = cacheGet(MONTH_CACHE, dailyKey(ci, y), isArchiveRecent(`${y}-12-31`) ? FRESH_MS : Infinity);
+      if (entry) entries.push(entry);
+      else if (`${y}-01-01` <= apiMaxIso()) needed.push(y);
+    }
+    if (needed.length) showMonthLoading();
+    const groups = contiguousYears(needed);
+    const results = await mapLimit(groups, 1, async group => {
+      const years = await fetchDailyYears(group, c, signal);
+      for (const [y, data] of years) entries.push(cachePut(MONTH_CACHE, dailyKey(ci, y), data, 200));
+    }, signal);
+    const failures = new Set(results.flatMap((r, i) => r.ok ? [] : groups[i]));
+    if (failures.size && !entries.length) throw results.find(r => !r.ok).error;
+    const cells = new Map(), days = new Map();
+    for (const { value } of entries) {
+      for (const [k, v] of value.cells) cells.set(k, v);
+      for (const [k, v] of value.days) days.set(k, v);
+    }
+    MONTH_DATA = { cityIdx: ci, cells, days, failures, failed: failures.size, meta: entries[0]?.value.meta, updated: Math.max(0, ...entries.map(e => e.at)) };
+    return MONTH_DATA;
+  }
+
+  const monthCell = (y, m) => (MONTH_DATA ? MONTH_DATA.cells.get(y * 12 + m) || null : null);
+  const monthHasYear = y => MONTHS.some((_, m) => periodValues(monthCell(y, m)).some(v => v != null));
+  const dayCell = (y, m, idx) => {
+    if (!MONTH_DATA) return null;
+    const arr = MONTH_DATA.days.get(y * 12 + m);
+    return arr ? arr[idx] || null : null;
+  };
+  const yearHasMonthDays = (y, m) => {
+    const arr = MONTH_DATA?.days.get(y * 12 + m);
+    return !!arr?.some(c => periodValues(c).some(v => v != null));
+  };
+  const hasViewData = () => (view === 'hour' ? !!DATA : !!MONTH_DATA);
+  function ensureForView(signal) {
+    return view === 'hour' ? ensureData(mdKey(), signal) : ensureMonthData(signal);
+  }
+
+  function validDate(m, d) {
+    return Number.isInteger(m) && m >= 0 && m < MONTHS.length && Number.isInteger(d) && d >= 1 && d <= MAXDAYS[m];
+  }
+
+  function updateChartPrefs(values) {
+    if (values.unit === 'C' || values.unit === 'F') unit = values.unit;
+    if (typeof values.metric === 'string' && Object.hasOwn(METRICS, values.metric)) metric = values.metric;
+    if (Array.isArray(values.hiddenYears)) {
+      hidden.clear();
+      for (const y of values.hiddenYears) if (allowedYear(y)) hidden.add(y);
+    }
+  }
+
+  function restorePrefs() {
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem(PREFS_KEY)); }
+    catch { return; }
+    if (!saved || typeof saved !== 'object') return;
+    if (validDate(saved.month, saved.day)) sel = { m: saved.month, d: saved.day };
+    if (Number.isInteger(saved.cityIdx) && saved.cityIdx >= 0 && saved.cityIdx < CITIES.length) cityIdx = saved.cityIdx;
+    if (['hour', 'month', 'year'].includes(saved.view)) view = saved.view;
+    chooseYears(saved.yearMode, saved.customYears);
+    updateChartPrefs(saved);
+  }
+
+  function savePrefs() {
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ month: sel.m, day: sel.d, cityIdx, view, unit, metric, yearMode, customYears, hiddenYears: [...hidden] }));
+      return true;
+    } catch { return false; }
+  }
+
+  function syncChartControls() {
+    $('uC').setAttribute('aria-pressed', String(unit === 'C'));
+    $('uF').setAttribute('aria-pressed', String(unit === 'F'));
+    document.querySelectorAll('[data-metric]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.metric === metric)));
+  }
+
+  /* ── Вибір дати ───────────────────────────────────────────────── */
+  function syncControls() {
+    const sd = $('selDay'), sm = $('selMonth'), sc = $('selCity'), max = MAXDAYS[sel.m];
+    if (!sc.options.length) sc.innerHTML = CITIES.map((c, i) => `<option value="${i}">${c.name}</option>`).join('');
+    sc.value = String(cityIdx);
+    if (!sm.options.length) sm.innerHTML = MONTHS.map((name, i) => `<option value="${i}">${name}</option>`).join('');
+    if (+sd.dataset.max !== max) {
+      sd.innerHTML = Array.from({ length: max }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+      sd.dataset.max = max;
+    }
+    if (sel.d > max) sel.d = max;
+    sd.value = String(sel.d);
+    sm.value = String(sel.m);
+    document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+    syncChartControls();
+    $('comparisonLabel').textContent = yearMode === 'custom'
+      ? (YEARS.length === 1 ? String(YEARS[0]) : `Роки: ${YEARS.length} вибрано`)
+      : `Останні ${yearMode} ${yearMode === '3' ? 'роки' : 'років'}`;
+    document.querySelectorAll('[data-years]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.years === yearMode)));
+    $('dategroup').hidden = view === 'year';
+    $('dategroup').dataset.mode = view;
+    $('selDay').hidden = view === 'month';
+    $('prevDay').setAttribute('aria-label', view === 'month' ? 'Попередній місяць' : 'Попередній день');
+    $('nextDay').setAttribute('aria-label', view === 'month' ? 'Наступний місяць' : 'Наступний день');
+
+  }
+
+  function writeHash(push = false, includeOptions = false) {
+    const v = view === 'hour' ? '' : view === 'year' ? '&v=y' : '&v=md';
+    const ys = yearMode === 'custom' ? `custom:${YEARS.join(',')}` : yearMode;
+    const options = includeOptions ? `&u=${unit}&p=${metric}&off=${[...hidden].sort((a, b) => b - a).join(',')}&ys=${ys}` : '';
+    const hash = `#${mdKey()}&c=${cityIdx}${v}${options}`;
+    if (location.hash === hash) return;
+    try {
+      if (push) history.pushState(null, '', hash);
+      else history.replaceState(null, '', hash);
+    } catch {
+      try {
+        if (push) location.hash = hash;
+        else location.replace(hash);
+      } catch {}
+    }
+  }
+
+  function rememberChartPrefs() {
+    if (!savePrefs()) writeHash(false, true);
+  }
+
+  async function apply(updateHash = true, pushHash = false) {
+    const token = ++reqId;
+    archiveController?.abort();
+    archiveController = new AbortController();
+    const signal = archiveController.signal;
+    $('archiveStamp').textContent = '';
+    syncControls();
+    if ($('forecast').open) loadForecast();
+    const saved = savePrefs();
+    if (updateHash) writeHash(pushHash, !saved);
+    DATA = null; MONTH_DATA = null;
+    resetChartAccess();
+    expandChartButton.disabled = true;
+    $('chart').setAttribute('aria-busy', 'true');
+    renderTitles();
+    renderFoot();
+    try {
+      const d = await ensureForView(signal);
+      if (!d || token !== reqId) return;
+      $('chart').setAttribute('aria-busy', 'false');
+      renderAll();
+      renderFoot();
+      renderArchiveStamp(d);
+    } catch (err) {
+      if (token !== reqId) return;
+      console.error(err);
+      showError(err);
+    }
+  }
+
+  const kyivStamp = new Intl.DateTimeFormat('uk-UA', { timeZone: CFG.tz, dateStyle: 'short', timeStyle: 'short' });
+  function renderArchiveStamp(data) {
+    $('archiveStamp').textContent = [data.updated ? `Архів отримано: ${kyivStamp.format(data.updated)}` : '', data.failed ? `Не завантажено років: ${data.failed}` : ''].filter(Boolean).join(' · ');
+  }
+
+  const forecastCache = new Map();
+  let forecastPending = null;
+
+  function renderForecast(data) {
+    const c = data.current, d = data.daily;
+    const dateLabel = iso => `${+iso.slice(8, 10)} ${MONTHS_GEN[+iso.slice(5, 7) - 1]}`;
+    const currentDate = c.time?.slice(0, 10);
+    $('forecastState').textContent = `${city().name} · ${currentDate ? `Модель на ${dateLabel(currentDate)}, ${c.time.slice(11, 16)} (київський час)` : 'Поточна модель'}`;
+    const val = (x, fmt) => Number.isFinite(x) ? fmt(x) : '—';
+    $('forecastNow').innerHTML = [
+      ['Температура', val(c.temperature_2m, fmtT)],
+      ['Відчувається як', val(c.apparent_temperature, fmtT)],
+      ['Вітер', val(c.wind_speed_10m, x => `${fmtN(x, 0)} км/год`)],
+      ['Вологість', val(c.relative_humidity_2m, x => `${fmtN(x, 0)} %`)],
+      ['Умови', WMO[c.weather_code] || '—']
+    ].map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('');
+    $('forecastNow').hidden = false;
+    const selected = `${CUR_YEAR}-${mdKey()}`;
+    $('forecastDays').innerHTML = d.time.map((iso, i) => {
+      const lo = val(d.temperature_2m_min?.[i], fmtT), hi = val(d.temperature_2m_max?.[i], fmtT);
+      const precip = val(d.precipitation_sum?.[i], x => `${fmtN(x, 1)} мм`);
+      return `<article${iso === selected && view === 'hour' ? ' data-selected' : ''}><small>${iso === kyivToday() ? 'Сьогодні' : dateLabel(iso)}</small><b>${lo} — ${hi}</b><small>${WMO[d.weather_code?.[i]] || '—'} · ${precip}</small></article>`;
+    }).join('');
+  }
+
+  async function loadForecast(force = false) {
+    const ci = cityIdx, c = city();
+    if (forecastPending && (force || forecastPending.ci !== ci)) forecastPending.controller.abort();
+    else if (forecastPending) return;
+    const cached = !force && cacheGet(forecastCache, ci, FRESH_MS);
+    if (cached) { forecastPending = null; $('forecastRefresh').disabled = false; renderForecast(cached.value); return; }
+    const controller = new AbortController();
+    const pending = forecastPending = { ci, controller };
+    $('forecastNow').hidden = true;
+    $('forecastDays').replaceChildren();
+    $('forecastRefresh').disabled = true;
+    $('forecastState').textContent = `Завантажуємо прогноз: ${c.name}…`;
+    const q = new URLSearchParams({ latitude: c.lat, longitude: c.lon, timezone: CFG.tz, forecast_days: 8,
+      current: 'temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code',
+      daily: 'temperature_2m_min,temperature_2m_max,precipitation_sum,weather_code' });
+    try {
+      const data = await apiGet(q, controller.signal, FORECAST_API);
+      if (!data.current || !Array.isArray(data.daily?.time)) throw new WeatherError('сервіс повернув некоректний прогноз');
+      cachePut(forecastCache, ci, data, 15);
+      if (forecastPending === pending) renderForecast(data);
+    } catch (err) {
+      if (forecastPending === pending && !controller.signal.aborted) $('forecastState').textContent = `Не вдалося завантажити прогноз: ${err instanceof WeatherError ? err.message : 'невідома помилка'}`;
+    } finally {
+      if (forecastPending === pending) { forecastPending = null; $('forecastRefresh').disabled = false; }
+    }
+  }
+
+  $('forecast').addEventListener('toggle', e => {
+    if (e.target.open) loadForecast();
+    else if (forecastPending) { forecastPending.controller.abort(); forecastPending = null; }
+  });
+  $('forecastRefresh').addEventListener('click', () => loadForecast(true));
+
+  $('refreshArchive').addEventListener('click', () => {
+    if (view === 'hour') for (const y of YEARS) CACHE.delete(hourlyKey(cityIdx, y, mdKey()));
+    else for (const y of YEARS) MONTH_CACHE.delete(dailyKey(cityIdx, y));
+    hideTip();
+    apply(false);
+  });
+
+  function drillDown(nextView, focusId) {
+    view = nextView;
+    hideTip();
+    apply(true, true);
+    if (!chartScreen.open) $(focusId).focus();
+  }
+
+  function openDay(day) {
+    if (view !== 'month' || !Number.isInteger(day) || day < 1 || day > MAXDAYS[sel.m]) return;
+    sel.d = day;
+    drillDown('hour', 'selDay');
+  }
+
+  function openMonth(month) {
+    if (view !== 'year' || !Number.isInteger(month) || month < 0 || month >= MONTHS.length) return;
+    sel.m = month;
+    sel.d = Math.min(sel.d, MAXDAYS[month]);
+    drillDown('month', 'selMonth');
+  }
+
+  function stepDay(delta) {
+    if (view === 'month') {
+      sel.m = ((sel.m + delta) % 12 + 12) % 12;
+      if (sel.d > MAXDAYS[sel.m]) sel.d = MAXDAYS[sel.m];
+      hideTip();
+      apply();
+      return;
+    }
+    const base = new Date(2024, sel.m, sel.d, 12);
+    base.setDate(base.getDate() + delta);
+    sel.m = base.getMonth();
+    sel.d = base.getDate();
+    hideTip();
+    apply();
+  }
+
+  /* ── Рядок із погодою за поточний рік ───────────────────── */
+  function renderDayline() {
+    const el = $('dayline');
+    el.hidden = !DATA?.years.length;
+    if (!DATA?.years.length) return;
+    const cur = DATA.years[0];
+    const label = `${fmtDayMonth()} ${cur.y}`;
+    if (!cur.rec) {
+      el.innerHTML = `<span class="dl-date">${label}</span><span class="dl-text">${cur.status || dateStatus(cur.iso)}</span>`;
+      return;
+    }
+    const temps = cur.rec.temp.filter(v => v != null);
+    const parts = [];
+    if (cur.daily && cur.daily.code != null && WMO[cur.daily.code]) parts.push(WMO[cur.daily.code]);
+    parts.push(`від ${fmtT(Math.min(...temps))} до ${fmtT(Math.max(...temps))}`);
+    const precipitation = cur.rec.precip.filter(Number.isFinite);
+    if (precipitation.length) parts.push(`${precipitation.length === 24 ? 'опади за добу' : 'опади за наявні години'} ${fmtN(precipitation.reduce((a, v) => a + v, 0), 1)} мм`);
+    el.innerHTML = `<span class="dl-date">${label}</span><span class="dl-text">${parts.join(' · ')}</span>`;
+  }
+
+  /* ── Кнопки років у легенді ─────────────────────────────────────── */
+  let legendSignature = '';
+  function renderChips(list) {
+    const host = $('chips');
+    const signature = JSON.stringify(list.map(({ y, has, status }) => [y, has, status, YEAR_COLOR.get(y)]));
+    if (signature !== legendSignature || host.childElementCount !== list.length) {
+      host.innerHTML = list.map(({ y, has, status }) => (
+        `<button type="button" class="chip${has ? '' : ' na'}" data-y="${y}"${has ? '' : ' disabled'} ` +
+        `title="${has ? 'Приховати або показати лінію' : (status || 'За цей рік немає даних')}">` +
+        `<i class="chip-dot" style="background:${YEAR_COLOR.get(y)}"></i><span>${y}</span>` +
+        (y === CUR_YEAR ? '<span class="chip-tag">поточний</span>' : '') + '</button>'
+      )).join('');
+      legendSignature = signature;
+    }
+    list.forEach(({ y, has }, i) => host.children[i].setAttribute('aria-pressed', String(!!has && !hidden.has(y))));
+  }
+
+  function applyFocus() {
+    if (!CH) return;
+    const active = CH.lineEls.has(focusYear) ? focusYear : null;
+    CH.lineEls.forEach((el, y) => {
+      el.setAttribute('opacity', active != null && active !== y ? 0.16 : (y === CUR_YEAR ? 1 : 0.92));
+    });
+  }
+
+  function resetChartAccess() {
+    CH = null;
+    const host = $('chart');
+    host.removeAttribute('tabindex');
+    host.removeAttribute('aria-describedby');
+    $('chart-status').textContent = '';
+    hideTip();
+  }
+
+  function bindChartKeyboard(count, show, clear, describe, open = null) {
+    CH.keyboard = { count, show, clear, describe, open, index: null };
+    const host = $('chart');
+    host.tabIndex = 0;
+    host.setAttribute('aria-describedby', 'chart-keys');
+    $('chart-keys').textContent = 'Стрілки вліво та вправо — переглянути значення. Home і End — перейти до початку або кінця.' +
+      (open ? ' Enter — відкрити вибраний період.' : '') + ' Escape — закрити підказку.';
+  }
+
+  const chartHost = $('chart');
+  chartHost.addEventListener('keydown', ev => {
+    const k = CH?.keyboard;
+    if (!k || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    let i = k.index;
+    switch (ev.key) {
+      case 'ArrowLeft': i = i == null ? k.count - 1 : Math.max(0, i - 1); break;
+      case 'ArrowRight': i = i == null ? 0 : Math.min(k.count - 1, i + 1); break;
+      case 'Home': i = 0; break;
+      case 'End': i = k.count - 1; break;
+      case 'Enter':
+        if (i != null && k.open) { ev.preventDefault(); k.open(i); }
+        return;
+      case 'Escape':
+        if (k.index == null && !tip.classList.contains('show')) return;
+        ev.preventDefault();
+        k.index = null;
+        k.clear();
+        $('chart-status').textContent = '';
+        return;
+      default: return;
+    }
+    ev.preventDefault();
+    k.index = i;
+    const r = CH.svg.getBoundingClientRect();
+    k.show(i);
+    showTip(k.describe(i), r.left + (CH.X(i) / CH.W) * r.width, r.top + Math.min(145, r.height / 2));
+    $('chart-status').textContent = [...tip.children].map(el => el.classList.contains('row')
+      ? [...el.children].map(child => child.textContent.trim()).join(', ') : el.textContent.trim()).join('. ');
+  });
+  chartHost.addEventListener('blur', () => {
+    if (!CH?.keyboard) return;
+    CH.keyboard.index = null;
+    CH.keyboard.clear();
+    $('chart-status').textContent = '';
+  });
+
+  /* ── Основний графік ───────────────────────────────────── */
+  function yLabel(v, def) {
+    const d = Number.isInteger(v) ? 0 : 1;
+    if (def.field === 'temp' || def.field === 'feels') return `${fmtN(v, d)}°`;
+    if (def.field === 'precip') return fmtN(v, Math.abs(v) < 5 ? 1 : 0);
+    return fmtN(v, d);
+  }
+
+  // Tooltip rows follow the same newest-first year order as the table and legend.
+  function temperatureExtremes(lows, highs = lows) {
+    if (!mIsTemp()) return null;
+    const low = Math.min(...lows.filter(Number.isFinite));
+    const high = Math.max(...highs.filter(Number.isFinite));
+    return Number.isFinite(low) && Number.isFinite(high) && low < high ? { low, high } : null;
+  }
+
+  function accentTemperature(raw, text, extremes, bound) {
+    if (!extremes) return text;
+    const cold = bound !== 'high' && raw === extremes.low;
+    const warm = bound !== 'low' && raw === extremes.high;
+    if (!cold && !warm) return text;
+    const label = cold ? 'Найнижче значення' : 'Найвище значення';
+    return `<span class="${cold ? 'temp-cold' : 'temp-warm'}" aria-label="${label}: ${text}"><span class="temp-arrow" aria-hidden="true">${cold ? '↓' : '↑'}</span>${text}</span>`;
+  }
+
+  function tipYearRow(y, value, partial = false, unavailable = false) {
+    return `<div class="row${unavailable ? ' tip-na' : ''}"><span class="tl"><i class="sw-dot" style="background:${YEAR_COLOR.get(y)}"></i>${y}${y === CUR_YEAR ? ' · пот.' : ''}${partial ? '*' : ''}</span><b>${value}</b></div>`;
+  }
+
+  function missingYearsHtml(items) {
+    const rows = items.filter(it => !it.has && !hidden.has(it.y));
+    return rows.length ? `<div class="missing-years">${rows.map(it => `${it.y} — ${it.status || 'Немає даних для показника'}`).join('<br>')}</div>` : '';
+  }
+
+  function missingPeriod(y, m = 0, day = null) {
+    const iso = `${y}-${pad2(m + 1)}-${pad2(day || 1)}`;
+    if (day && day > new Date(y, m + 1, 0).getDate()) return 'Немає такої дати';
+    if (iso > kyivToday()) return day ? 'Майбутня дата' : 'Майбутній місяць';
+    return MONTH_DATA.failures.has(y) ? API_FAILED : dateStatus(iso);
+  }
+
+  function hourTipHtml(h) {
+    const def = METRICS[metric];
+    const rows = [];
+    const now = localParts(Date.now());
+    for (const it of DATA.years) {
+      if (hidden.has(it.y)) continue;
+      const raw = it.rec?.[def.field]?.[h] ?? null;
+      const status = it.iso === now.date && h > now.hour ? 'Майбутня година' : it.status || dateStatus(it.iso);
+      rows.push({ y: it.y, raw, status });
+    }
+    const extremes = temperatureExtremes(rows.map(r => r.raw));
+    const vals = rows.filter(r => r.raw != null).map(r => def.conv(r.raw));
+    const spread = vals.length > 1 ? Math.max(...vals) - Math.min(...vals) : null;
+    return `<div class="t-title">${fmtDayMonth()} · ${pad2(h)}:00</div>` +
+      `<div class="t-sub">${SHORT[metric]}, ${def.unit()}</div>` +
+      rows.map(r => r.raw == null ? tipYearRow(r.y, r.status, false, true) : tipYearRow(r.y, accentTemperature(r.raw, def.fmt(r.raw), extremes))).join('') +
+      (spread != null ? `<div class="row sep"><span>Розкид</span><b>${def.delta(spread)}</b></div>` : '');
+  }
+
+  function renderChart() {
+    const host = $('chart');
+    host.innerHTML = '';
+    CH = null;
+    if (!DATA) return;
+    const def = METRICS[metric];
+    const items = DATA.years;
+    const chips = items.map(it => ({ y: it.y, has: !!it.rec?.[def.field]?.some(Number.isFinite), status: it.status }));
+    renderChips(chips);
+
+    const visible = items.filter((it, i) => chips[i].has && !hidden.has(it.y));
+    if (!visible.length) {
+      host.innerHTML = `<div class="chart-msg">${chips.some(it => it.has)
+        ? 'Усі роки приховано — увімкніть принаймні один рік у легенді'
+        : 'За цю дату й показник в архіві немає даних'}</div>` + missingYearsHtml(chips);
+      return;
+    }
+
+    const W = Math.max(180, host.clientWidth || 900);
+    const H = host.clientHeight || (W < 560 ? 300 : 380);
+    const M = { t: 24, r: 12, b: 30, l: 42 };
+    const pw = W - M.l - M.r, ph = H - M.t - M.b;
+
+    const svg = sEl('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, style: 'display:block;width:100%;height:100%', role: 'img', 'aria-label': `${SHORT[metric]} по годинах` }, host);
+
+    const series = visible.map(it => ({
+      y: it.y,
+      color: YEAR_COLOR.get(it.y),
+      cur: it.y === CUR_YEAR,
+      vals: it.rec[def.field].map(v => v == null ? null : def.conv(v))
+    }));
+
+    const allVals = [];
+    for (const s of series) for (const v of s.vals) if (v != null) allVals.push(v);
+    let dLo = Math.min(...allVals), dHi = Math.max(...allVals);
+    if (def.zeroFloor) dLo = Math.min(dLo, 0);
+    if (dLo === dHi) { dLo -= 1; dHi += 1; }
+    const pad = Math.max(def.padMin, (dHi - dLo) * 0.08);
+    const yTicks = niceTicks(def.zeroFloor ? 0 : dLo - pad, dHi + pad, 6);
+    const yLo = yTicks[0], yHi = yTicks[yTicks.length - 1];
+
+    const X = h => M.l + (h / 23) * pw;
+    const Y = v => M.t + ((yHi - v) / (yHi - yLo)) * ph;
+
+    // горизонтальна сітка та підписи осі Y
+    for (const tv of yTicks) {
+      const y = Y(tv);
+      sEl('line', { x1: M.l, x2: M.l + pw, y1: y, y2: y, stroke: tv === 0 ? '#3a4655' : '#1e2631' }, svg);
+      sEl('text', { x: M.l - 7, y, 'text-anchor': 'end', 'dominant-baseline': 'middle' }, svg).textContent = yLabel(tv, def);
+    }
+    sEl('text', { x: M.l - 7, y: M.t - 11, 'text-anchor': 'end' }, svg).textContent = def.unit();
+
+    // вертикальна сітка та підписи годин
+    for (let h = 0; h <= 23; h++) {
+      if (h % 3 !== 0 && h !== 23) continue;
+      const x = X(h);
+      const major = h % 6 === 0 || h === 23;
+      if (h === 0 || h === 23) continue;
+      sEl('line', { x1: x, x2: x, y1: M.t, y2: M.t + ph, stroke: major ? '#232c38' : '#19212b' }, svg);
+    }
+    const hourTicks = W < 300 ? [0, 8, 16, 23] : [0, 6, 12, 18, 23];
+    for (const h of hourTicks) {
+      const x = X(h);
+      if (h !== 0 && h !== 23) sEl('line', { x1: x, x2: x, y1: M.t, y2: M.t + ph, stroke: '#232c38' }, svg);
+      const t = sEl('text', { x, y: H - 9, 'text-anchor': h === 0 ? 'start' : h === 23 ? 'end' : 'middle', style: W < 460 ? 'font-size:9.5px' : null }, svg);
+      t.textContent = `${pad2(h)}:00`;
+    }
+
+    // лінії: спочатку інші роки, поточний — зверху
+    const lineEls = new Map();
+    const seriesLayer = sEl('g', { 'data-series': '' }, svg);
+    const ordered = [...series].sort((a, b) => (a.cur ? 1 : 0) - (b.cur ? 1 : 0));
+    for (const s of ordered) {
+      let d = '', pen = false;
+      for (let h = 0; h < 24; h++) {
+        const v = s.vals[h];
+        if (v == null) { pen = false; continue; }
+        d += `${pen ? 'L' : 'M'}${X(h).toFixed(1)},${Y(v).toFixed(1)}`;
+        pen = true;
+      }
+      if (!d) continue;
+      const p = sEl('path', {
+        d, fill: 'none', stroke: s.color,
+        'stroke-width': s.cur ? 2.9 : 1.7,
+        'stroke-linejoin': 'round', 'stroke-linecap': 'round',
+        opacity: s.cur ? 1 : 0.92, 'data-year': s.y
+      }, seriesLayer);
+      lineEls.set(s.y, p);
+    }
+
+    // курсор і позначки на лініях
+    const cross = sEl('line', { y1: M.t, y2: M.t + ph, stroke: '#ffffff', 'stroke-opacity': .4, 'stroke-dasharray': '3 3', visibility: 'hidden' }, svg);
+    const dotsG = sEl('g', null, svg);
+    const hit = sEl('rect', { x: M.l, y: M.t, width: pw, height: ph, fill: 'transparent', style: 'cursor:crosshair' }, svg);
+
+    CH = { svg, W, M, pw, ph, X, Y, def, series, seriesLayer, lineEls, dotsG, cross };
+
+    const setHour = (h, ev) => {
+      const x = X(h);
+      cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('visibility', 'visible');
+      while (dotsG.firstChild) dotsG.removeChild(dotsG.firstChild);
+      for (const s of series) {
+        const v = s.vals[h];
+        if (v == null) continue;
+        sEl('circle', { cx: x, cy: Y(v), r: 3.6, fill: s.color, stroke: '#0d1015', 'stroke-width': 1.4 }, dotsG);
+      }
+      if (ev) showTip(hourTipHtml(h), ev.clientX, ev.clientY);
+    };
+    const clearHour = () => {
+      cross.setAttribute('visibility', 'hidden');
+      while (dotsG.firstChild) dotsG.removeChild(dotsG.firstChild);
+      hideTip();
+    };
+    const onMove = ev => {
+      const r = svg.getBoundingClientRect();
+      const px = (ev.clientX - r.left) * (W / r.width);
+      let h = Math.round(((px - M.l) / pw) * 23);
+      h = Math.max(0, Math.min(23, h));
+      setHour(h, ev);
+    };
+    hit.addEventListener('pointermove', onMove);
+    hit.addEventListener('pointerdown', onMove);
+    hit.addEventListener('pointerleave', ev => { if (ev.pointerType !== 'touch') clearHour(); });
+    hit.addEventListener('pointercancel', clearHour);
+    bindChartKeyboard(24, setHour, clearHour, hourTipHtml);
+
+  }
+
+  function tableExtremes(cells, isRange = false) {
+    if (!mIsTemp()) return null;
+    const visible = cells.filter(c => !hidden.has(c.y));
+    const lows = visible.map(c => c.values[0]);
+    return temperatureExtremes(lows, isRange ? visible.map(c => c.values[1]) : lows);
+  }
+
+  const tableExtremesHint = () => mIsTemp() ? ' · кольором позначено крайні значення серед вибраних років' : '';
+
+  /* ── Таблиця: години × роки ──────────────────────────────── */
+  function renderTable() {
+    if (!DATA) return;
+    const def = METRICS[metric];
+    const cols = DATA.years;
+    const head = `<thead><tr><th class="hour-col">Година</th>` +
+      cols.map(it => `<th class="${it.y === CUR_YEAR ? 'cur' : ''}${it.rec ? '' : ' na'}"><i class="th-dot" style="background:${YEAR_COLOR.get(it.y)}"></i>${it.y}</th>`).join('') +
+      `</tr></thead>`;
+    const body = [];
+    for (let h = 0; h < 24; h++) {
+      const cells = cols.map(it => ({ y: it.y, values: [it.rec?.[def.field][h] ?? null] }));
+      const extremes = tableExtremes(cells);
+      body.push(`<tr><td class="hour-col">${pad2(h)}:00</td>` + cells.map(({ y, values: [v] }) => {
+        const txt = v == null ? '—' : accentTemperature(v, def.cell(v), hidden.has(y) ? null : extremes);
+        return `<td class="${y === CUR_YEAR ? 'curcol' : ''}${v == null ? ' na' : ''}">${txt}</td>`;
+      }).join('') + `</tr>`);
+    }
+    $('year-table').innerHTML = head + `<tbody>${body.join('')}</tbody>`;
+    $('table-hint').textContent = `${SHORT[metric].toLowerCase()}, ${def.unit()} · час за Києвом${tableExtremesHint()}`;
+  }
+
+  /* ── Графік: режим «12 місяців» ───────────────────────────────── */
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const mIsTemp = () => metric === 'temp' || metric === 'feels';
+  const mUnit = () => METRICS[metric].unit();
+  function mFmt(v) {
+    if (mIsTemp()) return fmtT(v, 1);
+    if (metric === 'precip') return fmtN(v, 1) + ' мм';
+    if (metric === 'wind') return fmtN(v, 0) + ' км/год';
+    return fmtN(v, 0) + ' %';
+  }
+  function mCell(v) {
+    if (mIsTemp()) return fmtN(tc(v), 1);
+    if (metric === 'precip') return fmtN(v, 1);
+    return fmtN(v, 0);
+  }
+  function mDelta(d) {
+    if (mIsTemp()) return fmtN(d, 1) + tu();
+    if (metric === 'precip') return fmtN(d, 1) + ' мм';
+    if (metric === 'wind') return fmtN(d, 0) + ' км/год';
+    return fmtN(d, 0) + ' %';
+  }
+  const mAgg = () => metric === 'temp' ? 'мінімум — максимум за місяць' : metric === 'precip' ? 'сума за місяць' : 'середнє за місяць';
+  const monthDaysCount = c => c.counts[metric] || 0;
+
+  function monthTipHtml(m) {
+    const def = METRICS[metric];
+    const isRange = metric === 'temp';
+    const rows = [];
+    for (const y of YEARS) {
+      if (hidden.has(y)) continue;
+      const cell = monthCell(y, m);
+      const values = periodValues(cell);
+      if (values.every(v => v == null)) { rows.push({ y, values, status: missingPeriod(y, m) }); continue; }
+      const n = monthDaysCount(cell);
+      rows.push({ y, values, partial: n < cell.dim, n, dim: cell.dim });
+    }
+    const extremes = tableExtremes(rows, isRange);
+    const vals = isRange ? [] : rows.map(r => r.values[0]).filter(Number.isFinite).map(v => def.conv(v));
+    const spread = vals.length > 1 ? Math.max(...vals) - Math.min(...vals) : null;
+    return `<div class="t-title">${cap(MONTHS[m])} · ${yearsLabel()}</div>` +
+      `<div class="t-sub">${SHORT[metric]}, ${mUnit()} · ${mAgg()}</div>` +
+      rows.map(({ y, values, partial, status }) => status
+        ? tipYearRow(y, status, false, true)
+        : tipYearRow(y, isRange ? temperatureRangeText(values, true, extremes) : accentTemperature(values[0], mFmt(values[0]), extremes), partial)).join('') +
+      (!rows.length ? '<div class="t-note">За цей місяць немає даних для вибраних років</div>' : '') +
+      (spread != null ? `<div class="row sep"><span>Розкид</span><b>${mDelta(spread)}</b></div>` : '') +
+      rows.filter(r => r.partial).map(p => `<div class="t-note">* ${p.y}: ${p.n} із ${p.dim} днів</div>`).join('');
+  }
+
+  function bindPeriodHit(hit, indexAt, show, clear, open) {
+    let contact = null, tapped = null, lastTouch = -Infinity;
+    const touch = ev => ev.pointerType === 'touch';
+    const moved = ev => Math.hypot(ev.clientX - contact.x, ev.clientY - contact.y) >= 8;
+
+    hit.addEventListener('pointerdown', ev => {
+      if (!touch(ev) || !ev.isPrimary) return;
+      if (!tip.classList.contains('show')) tapped = null;
+      const index = indexAt(ev);
+      contact = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, index, dragged: false };
+      lastTouch = performance.now();
+      show(index, ev);
+      // Do not preventDefault: touch-action leaves vertical scroll and pinch zoom to the browser.
+    });
+    hit.addEventListener('pointermove', ev => {
+      if (!touch(ev)) { show(indexAt(ev), ev); return; }
+      if (contact?.id !== ev.pointerId) return;
+      if (moved(ev)) { contact.dragged = true; tapped = null; }
+      show(indexAt(ev), ev);
+    });
+    hit.addEventListener('pointerup', ev => {
+      if (contact?.id !== ev.pointerId) return;
+      lastTouch = performance.now();
+      const was = contact, dragged = was.dragged || moved(ev);
+      contact = null;
+      if (dragged) { tapped = null; return; }
+      const index = indexAt(ev);
+      if (tapped === index && was.index === index) {
+        tapped = null;
+        open(index);
+      } else {
+        tapped = index;
+        show(index, ev);
+      }
+    });
+    const cancel = ev => {
+      if (contact?.id !== ev.pointerId) return;
+      lastTouch = performance.now();
+      contact = null; tapped = null;
+      clear();
+    };
+    hit.addEventListener('pointercancel', cancel);
+    hit.addEventListener('lostpointercapture', cancel);
+    hit.addEventListener('pointerleave', ev => { if (!touch(ev)) { tapped = null; clear(); } });
+    hit.addEventListener('contextmenu', ev => {
+      if (touch(ev) || ev.sourceCapabilities?.firesTouchEvents || contact) ev.preventDefault();
+    });
+    hit.addEventListener('click', ev => {
+      // Touch drill-down was handled by pointerup. Ignore its synthesized mouse click.
+      if (touch(ev) || ev.sourceCapabilities?.firesTouchEvents ||
+          (!ev.pointerType && !ev.sourceCapabilities && performance.now() - lastTouch < 700)) return;
+      tapped = null;
+      open(indexAt(ev));
+    });
+  }
+
+  function drawPeriodSeries(svg, visible, X, Y, isRange) {
+    const lineEls = new Map();
+    const ordered = [...visible].sort((a, b) => Number(a.cur) - Number(b.cur));
+    for (const s of ordered) {
+      const g = sEl('g', { 'data-year': s.y, opacity: s.cur ? 1 : .92 }, svg);
+      lineEls.set(s.y, g);
+      const limit = isRange ? 2 : 1;
+      for (let k = 0; k < limit; k++) {
+        const min = isRange && k === 0;
+        const style = { stroke: s.color, 'stroke-width': min ? (s.cur ? 2 : 1.3) : (s.cur ? 2.9 : 1.7), 'stroke-opacity': min ? .8 : 1 };
+        let d = '';
+        for (let i = 0; i < s.vals.length; i++) {
+          const v = s.vals[i][k];
+          if (v == null) continue;
+          const follows = s.vals[i - 1]?.[k] != null;
+          if (!follows && s.vals[i + 1]?.[k] == null) {
+            sEl('circle', { cx: X(i), cy: Y(v), r: 2.4, fill: s.color }, g);
+          } else {
+            d += `${follows ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`;
+          }
+        }
+        if (d) sEl('path', { ...style, d, fill: 'none', 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-dasharray': min ? '4 4' : null, 'data-bound': isRange ? (min ? 'min' : 'max') : null }, g);
+      }
+    }
+    return lineEls;
+  }
+
+  function drawPeriodDots(dotsG, visible, i, x, Y, isRange) {
+    while (dotsG.firstChild) dotsG.removeChild(dotsG.firstChild);
+    for (const s of visible) {
+      s.vals[i].forEach((v, k) => {
+        if (v == null) return;
+        const min = isRange && k === 0;
+        sEl('circle', { cx: x, cy: Y(v), r: 3.5, fill: min ? '#0d1015' : s.color, stroke: min ? s.color : '#0d1015', 'stroke-width': 1.4 }, dotsG);
+      });
+    }
+  }
+
+  function renderMonthChart() {
+    const host = $('chart');
+    host.innerHTML = '';
+    CH = null;
+    if (!MONTH_DATA) return;
+    const def = METRICS[metric];
+    const isRange = metric === 'temp';
+    const years = YEARS.map(y => ({ y, has: monthHasYear(y), status: missingPeriod(y) }));
+    renderChips(years);
+    const visible = years.filter(it => it.has && !hidden.has(it.y)).map(({ y }) => ({
+      y, color: YEAR_COLOR.get(y), cur: y === CUR_YEAR,
+      vals: MONTHS.map((_, m) => periodValues(monthCell(y, m)).map(v => v == null ? null : def.conv(v)))
+    }));
+
+    if (!visible.length) {
+      host.innerHTML = `<div class="chart-msg">${years.some(it => it.has)
+        ? 'Усі роки приховано — увімкніть принаймні один рік у легенді'
+        : 'Немає даних за місяцями'}</div>` + missingYearsHtml(years);
+      return;
+    }
+
+    const W = Math.max(180, host.clientWidth || 900);
+    const H = host.clientHeight || (W < 560 ? 300 : 380);
+    const M = { t: 24, r: 12, b: 30, l: 42 };
+    const pw = W - M.l - M.r, ph = H - M.t - M.b;
+    const svg = sEl('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, style: 'display:block;width:100%;height:100%', role: 'img', 'aria-label': isRange ? 'Мінімальна й максимальна температура за місяцями' : `${SHORT[metric]} за місяцями` }, host);
+
+    const allVals = visible.flatMap(s => s.vals.flat()).filter(v => v != null);
+    let dLo = Math.min(...allVals), dHi = Math.max(...allVals);
+    if (def.zeroFloor) dLo = Math.min(dLo, 0);
+    if (dLo === dHi) { dLo -= 1; dHi += 1; }
+    const pad = Math.max(def.padMin, (dHi - dLo) * 0.08);
+    const yTicks = niceTicks(def.zeroFloor ? 0 : dLo - pad, dHi + pad, 6);
+    const yLo = yTicks[0], yHi = yTicks[yTicks.length - 1];
+    const X = m => M.l + (m / 11) * pw;
+    const Y = v => M.t + ((yHi - v) / (yHi - yLo)) * ph;
+
+    for (const tv of yTicks) {
+      const y = Y(tv);
+      sEl('line', { x1: M.l, x2: M.l + pw, y1: y, y2: y, stroke: tv === 0 ? '#3a4655' : '#1e2631' }, svg);
+      sEl('text', { x: M.l - 7, y, 'text-anchor': 'end', 'dominant-baseline': 'middle' }, svg).textContent = yLabel(tv, def);
+    }
+    sEl('text', { x: M.l - 7, y: M.t - 11, 'text-anchor': 'end' }, svg).textContent = mUnit();
+
+    for (let m = 1; m < 11; m++) {
+      const x = X(m);
+      sEl('line', { x1: x, x2: x, y1: M.t, y2: M.t + ph, stroke: '#19212b' }, svg);
+    }
+    const monthTicks = W < 460 ? [0, 2, 4, 6, 8, 11] : MONTHS.keys();
+    for (const m of monthTicks) {
+      const t = sEl('text', { x: X(m), y: H - 9, 'text-anchor': m === 0 ? 'start' : m === 11 ? 'end' : 'middle', 'data-open-month': m, style: W < 460 ? 'cursor:pointer;font-size:9.5px' : 'cursor:pointer' }, svg);
+      t.textContent = MONTHS_SHORT[m];
+      t.addEventListener('click', () => openMonth(m));
+    }
+
+    const seriesLayer = sEl('g', { 'data-series': '' }, svg);
+    const lineEls = drawPeriodSeries(seriesLayer, visible, X, Y, isRange);
+
+    const cross = sEl('line', { y1: M.t, y2: M.t + ph, stroke: '#ffffff', 'stroke-opacity': .4, 'stroke-dasharray': '3 3', visibility: 'hidden' }, svg);
+    const dotsG = sEl('g', null, svg);
+    const hit = sEl('rect', { x: M.l, y: M.t, width: pw, height: ph, fill: 'transparent', style: 'cursor:pointer' }, svg);
+    CH = { svg, W, M, pw, ph, X, Y, def, series: visible, seriesLayer, lineEls, dotsG, cross };
+
+    const setMonth = (m, ev) => {
+      const x = X(m);
+      cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('visibility', 'visible');
+      drawPeriodDots(dotsG, visible, m, x, Y, isRange);
+      if (ev) showTip(monthTipHtml(m), ev.clientX, ev.clientY);
+    };
+    const clearMonth = () => {
+      cross.setAttribute('visibility', 'hidden');
+      while (dotsG.firstChild) dotsG.removeChild(dotsG.firstChild);
+      hideTip();
+    };
+    const monthAt = ev => {
+      const r = svg.getBoundingClientRect();
+      const px = (ev.clientX - r.left) * (W / r.width);
+      const m = Math.round(((px - M.l) / pw) * 11);
+      return Math.max(0, Math.min(11, m));
+    };
+    bindPeriodHit(hit, monthAt, setMonth, clearMonth, openMonth);
+    bindChartKeyboard(12, setMonth, clearMonth, monthTipHtml, openMonth);
+  }
+
+  function renderMonthTable() {
+    if (!MONTH_DATA) return;
+    const isRange = metric === 'temp';
+    const head = `<thead><tr><th class="hour-col">Місяць</th>` +
+      YEARS.map(y => `<th class="${y === CUR_YEAR ? 'cur' : ''}${monthHasYear(y) ? '' : ' na'}"><i class="th-dot" style="background:${YEAR_COLOR.get(y)}"></i>${y}</th>`).join('') +
+      `</tr></thead>`;
+    const body = [];
+    let hasPartial = false;
+    for (let m = 0; m < 12; m++) {
+      const cells = YEARS.map(y => {
+        const c = monthCell(y, m);
+        return { y, values: periodValues(c), partial: c && monthDaysCount(c) < c.dim };
+      });
+      const extremes = tableExtremes(cells, isRange);
+      const link = `<button type="button" class="period-link" data-open-month="${m}" aria-label="${cap(MONTHS[m])} за днями">${MONTHS_SHORT[m]}</button>`;
+      body.push(`<tr><td class="hour-col">${link}</td>` + cells.map(({ y, values, partial }) => {
+        const empty = values.every(v => v == null);
+        const accent = hidden.has(y) ? null : extremes;
+        const value = empty ? '—' : isRange ? temperatureRangeText(values, false, accent) : accentTemperature(values[0], mCell(values[0]), accent);
+        const marked = partial && !empty;
+        if (marked) hasPartial = true;
+        return `<td class="${y === CUR_YEAR ? 'curcol' : ''}${empty ? ' na' : ''}">${value}${marked ? '<sup class="part">*</sup>' : ''}</td>`;
+      }).join('') + `</tr>`);
+    }
+    $('year-table').innerHTML = head + `<tbody>${body.join('')}</tbody>`;
+    $('table-hint').textContent = `${SHORT[metric].toLowerCase()}, ${mUnit()} · ${mAgg()}${hasPartial ? ' · * неповний місяць' : ''}${tableExtremesHint()}`;
+  }
+
+  /* ── Графік «Місяць»: дні місяця за 10 років ─────────────────────── */
+  function periodValues(cell) {
+    return metric === 'temp' ? [cell?.tmin ?? null, cell?.tmax ?? null] : [cell?.[METRICS[metric].field] ?? null];
+  }
+
+  function temperatureRangeText(values, withUnit = false, extremes = null) {
+    if (values.every(v => v == null)) return '—';
+    return values.map((v, i) => v == null ? 'н/д' : accentTemperature(v, withUnit ? fmtT(v) : mCell(v), extremes, i === 0 ? 'low' : 'high')).join(' — ');
+  }
+
+  function dayTipHtml(dayIdx) {
+    const isRange = metric === 'temp';
+    const def = METRICS[metric];
+    const rows = YEARS.filter(y => !hidden.has(y)).map(y => {
+      const values = periodValues(dayCell(y, sel.m, dayIdx));
+      return { y, values, status: values.every(v => v == null) ? missingPeriod(y, sel.m, dayIdx + 1) : null };
+    });
+    const lows = rows.map(r => r.values[0]);
+    const extremes = temperatureExtremes(lows, isRange ? rows.map(r => r.values[1]) : lows);
+    const vals = isRange ? [] : lows.filter(Number.isFinite).map(v => def.conv(v));
+    const spread = vals.length > 1 ? Math.max(...vals) - Math.min(...vals) : null;
+    const agg = isRange ? 'мінімум — максимум за добу' : metric === 'precip' ? 'сума за добу' : 'середнє за добу';
+    return `<div class="t-title">${dayIdx + 1} ${MONTHS_GEN[sel.m]} · ${yearsLabel()}</div>` +
+      `<div class="t-sub">${SHORT[metric]}, ${mUnit()} · ${agg}</div>` +
+      rows.map(({ y, values, status }) => status
+        ? tipYearRow(y, status, false, true)
+        : tipYearRow(y, isRange ? temperatureRangeText(values, true, extremes) : accentTemperature(values[0], mFmt(values[0]), extremes))).join('') +
+      (!rows.length ? '<div class="t-note">За цей день немає даних для вибраних років</div>' : '') +
+      (spread != null ? `<div class="row sep"><span>Розкид</span><b>${mDelta(spread)}</b></div>` : '');
+  }
+
+  function renderDaysChart() {
+    const host = $('chart');
+    host.innerHTML = '';
+    CH = null;
+    if (!MONTH_DATA) return;
+    const def = METRICS[metric];
+    const isRange = metric === 'temp';
+    const m = sel.m, N = MAXDAYS[m];
+    const years = YEARS.map(y => ({ y, has: yearHasMonthDays(y, m), status: missingPeriod(y, m) }));
+    renderChips(years);
+    const visible = years.filter(it => it.has && !hidden.has(it.y)).map(({ y }) => ({
+      y, color: YEAR_COLOR.get(y), cur: y === CUR_YEAR,
+      vals: Array.from({ length: N }, (_, i) => periodValues(dayCell(y, m, i)).map(v => v == null ? null : def.conv(v)))
+    }));
+
+    if (!visible.length) {
+      host.innerHTML = `<div class="chart-msg">${years.some(it => it.has)
+        ? 'Усі роки приховано — увімкніть принаймні один рік у легенді'
+        : 'За цей місяць немає даних'}</div>` + missingYearsHtml(years);
+      return;
+    }
+
+    const W = Math.max(180, host.clientWidth || 900);
+    const H = host.clientHeight || (W < 560 ? 300 : 380);
+    const M = { t: 24, r: 12, b: 30, l: 42 };
+    const pw = W - M.l - M.r, ph = H - M.t - M.b;
+    const svg = sEl('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, style: 'display:block;width:100%;height:100%', role: 'img', 'aria-label': isRange ? 'Мінімальна й максимальна температура за днями' : `${SHORT[metric]} за днями` }, host);
+
+    const allVals = visible.flatMap(s => s.vals.flat()).filter(v => v != null);
+    let dLo = Math.min(...allVals), dHi = Math.max(...allVals);
+    if (def.zeroFloor) dLo = Math.min(dLo, 0);
+    if (dLo === dHi) { dLo -= 1; dHi += 1; }
+    const pad = Math.max(def.padMin, (dHi - dLo) * 0.08);
+    const yTicks = niceTicks(def.zeroFloor ? 0 : dLo - pad, dHi + pad, 6);
+    const yLo = yTicks[0], yHi = yTicks[yTicks.length - 1];
+    const X = i => M.l + (i / (N - 1)) * pw;
+    const Y = v => M.t + ((yHi - v) / (yHi - yLo)) * ph;
+
+    for (const tv of yTicks) {
+      const y = Y(tv);
+      sEl('line', { x1: M.l, x2: M.l + pw, y1: y, y2: y, stroke: tv === 0 ? '#3a4655' : '#1e2631' }, svg);
+      sEl('text', { x: M.l - 7, y, 'text-anchor': 'end', 'dominant-baseline': 'middle' }, svg).textContent = yLabel(tv, def);
+    }
+    sEl('text', { x: M.l - 7, y: M.t - 11, 'text-anchor': 'end' }, svg).textContent = mUnit();
+
+    const ticks = W < 460 ? [1, 10, 20, N] : [1, 5, 10, 15, 20, 25, N];
+    const uniq = [...new Set(ticks)];
+    for (let d = 5; d < N; d += 5) {
+      if (uniq.includes(d)) continue;
+      sEl('line', { x1: X(d - 1), x2: X(d - 1), y1: M.t, y2: M.t + ph, stroke: '#19212b' }, svg);
+    }
+    for (const d of uniq) {
+      const x = X(d - 1);
+      sEl('line', { x1: x, x2: x, y1: M.t, y2: M.t + ph, stroke: '#232c38' }, svg);
+      const t = sEl('text', { x, y: H - 9, 'text-anchor': d === 1 ? 'start' : d === N ? 'end' : 'middle', style: W < 460 ? 'font-size:9.5px' : null }, svg);
+      t.textContent = d;
+    }
+
+    const seriesLayer = sEl('g', { 'data-series': '' }, svg);
+    const lineEls = drawPeriodSeries(seriesLayer, visible, X, Y, isRange);
+
+    const cross = sEl('line', { y1: M.t, y2: M.t + ph, stroke: '#ffffff', 'stroke-opacity': .4, 'stroke-dasharray': '3 3', visibility: 'hidden' }, svg);
+    const dotsG = sEl('g', null, svg);
+    const hit = sEl('rect', { x: M.l, y: M.t, width: pw, height: ph, fill: 'transparent', style: 'cursor:crosshair' }, svg);
+    hit.style.cursor = 'pointer';
+    CH = { svg, W, M, pw, ph, X, Y, def, series: visible, seriesLayer, lineEls, dotsG, cross };
+
+    const setDay = (i, ev) => {
+      const x = X(i);
+      cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('visibility', 'visible');
+      drawPeriodDots(dotsG, visible, i, x, Y, isRange);
+      if (ev) showTip(dayTipHtml(i), ev.clientX, ev.clientY);
+    };
+    const clearDay = () => {
+      cross.setAttribute('visibility', 'hidden');
+      while (dotsG.firstChild) dotsG.removeChild(dotsG.firstChild);
+      hideTip();
+    };
+    const dayAt = ev => {
+      const r = svg.getBoundingClientRect();
+      const px = (ev.clientX - r.left) * (W / r.width);
+      const i = Math.round(((px - M.l) / pw) * (N - 1));
+      return Math.max(0, Math.min(N - 1, i));
+    };
+    const open = i => openDay(i + 1);
+    bindPeriodHit(hit, dayAt, setDay, clearDay, open);
+    bindChartKeyboard(N, setDay, clearDay, dayTipHtml, open);
+  }
+
+  function renderDaysTable() {
+    if (!MONTH_DATA) return;
+    const isRange = metric === 'temp';
+    const m = sel.m, N = MAXDAYS[m];
+    const head = `<thead><tr><th class="hour-col">День</th>` +
+      YEARS.map(y => `<th class="${y === CUR_YEAR ? 'cur' : ''}${yearHasMonthDays(y, m) ? '' : ' na'}"><i class="th-dot" style="background:${YEAR_COLOR.get(y)}"></i>${y}</th>`).join('') +
+      `</tr></thead>`;
+    const body = [];
+    for (let i = 0; i < N; i++) {
+      const day = i + 1;
+      const link = `<button type="button" class="period-link" data-open-day="${day}" aria-label="${day} ${MONTHS_GEN[m]} по годинах">${day}</button>`;
+      const cells = YEARS.map(y => ({ y, values: periodValues(dayCell(y, m, i)) }));
+      const extremes = tableExtremes(cells, isRange);
+      body.push(`<tr><td class="hour-col">${link}</td>` + cells.map(({ y, values }) => {
+        const empty = values.every(v => v == null);
+        const accent = hidden.has(y) ? null : extremes;
+        const txt = isRange ? temperatureRangeText(values, false, accent) : (empty ? '—' : accentTemperature(values[0], mCell(values[0]), accent));
+        return `<td class="${y === CUR_YEAR ? 'curcol' : ''}${empty ? ' na' : ''}">${txt}</td>`;
+      }).join('') + `</tr>`);
+    }
+    $('year-table').innerHTML = head + `<tbody>${body.join('')}</tbody>`;
+    $('table-hint').textContent = `${SHORT[metric].toLowerCase()}, ${mUnit()} · ${isRange ? 'мінімум — максимум за добу' : metric === 'precip' ? 'сума за добу' : 'середнє за добу'}${tableExtremesHint()}`;
+  }
+
+  function renderMainChart() {
+    lastChartW = chartHost.clientWidth;
+    lastChartH = chartHost.clientHeight;
+    resetChartAccess();
+    if (view === 'hour') renderChart();
+    else if (view === 'year') renderMonthChart();
+    else renderDaysChart();
+    expandChartButton.disabled = !CH;
+    applyFocus();
+  }
+
+  function renderTitles() {
+    const mName = cap(MONTHS[sel.m]);
+    const timeLabel = view === 'hour' ? fmtDayMonth() : view === 'month' ? mName : '12 місяців';
+    $('expandedChartTitle').textContent = `${SHORT[metric]} · ${timeLabel}`;
+    $('expandedChartMeta').textContent = `${city().name} · ${yearsLabel()} · ${METRICS[metric].unit()}`;
+    if (view === 'hour') {
+      $('chart-title').textContent = `${SHORT[metric]} ${fmtDayMonth()} по годинах`;
+      $('table-title').textContent = `${fmtDayMonth()} по годинах: усі роки`;
+      $('chart-hint').textContent = 'Час за Києвом. Наведіть курсор або торкніться графіка для деталей. З клавіатури: Tab до графіка, далі ← / →. Рік у легенді вмикає або вимикає його лінію.';
+    } else if (view === 'month') {
+      const chartLabel = metric === 'temp' ? 'Мінімум і максимум температури' : SHORT[metric];
+      $('chart-title').textContent = `${chartLabel} у ${MONTHS_PREP[sel.m]} за днями, ${yearsLabel()}`;
+      $('table-title').textContent = `${mName} за днями: усі роки`;
+      const agg = metric === 'temp' ? 'Пунктир — мінімум, суцільна лінія — максимум за добу. Один колір — один рік' : metric === 'precip' ? 'Сума опадів за добу' : 'Середні значення за добу';
+      $('chart-hint').textContent = `${agg}. Натисніть на день, щоб порівняти погоду по годинах. На телефоні проведіть пальцем по графіку, щоб переглянути значення. Два дотики до того самого дня відкриють дані за годинами. З клавіатури: ← / → і Enter.`;
+    } else {
+      const chartLabel = metric === 'temp' ? 'Мінімум і максимум температури' : SHORT[metric];
+      $('chart-title').textContent = `${chartLabel} за місяцями, ${yearsLabel()}`;
+      $('table-title').textContent = 'За місяцями: усі роки';
+      const agg = metric === 'temp' ? 'Пунктир — найнижча температура за місяць, суцільна лінія — найвища' : metric === 'precip' ? 'Сума опадів за місяць' : 'Середні значення за місяць';
+      $('chart-hint').textContent = `${agg}. Натисніть на місяць, щоб відкрити дані за днями. На телефоні проведіть пальцем по графіку, щоб переглянути значення. Два дотики до того самого місяця відкриють дані за днями. З клавіатури: ← / → і Enter.`;
+    }
+  }
+
+  function renderFoot() {
+    const c = city();
+    const meta = (DATA && DATA.meta) || (MONTH_DATA && MONTH_DATA.meta) || { lat: c.lat, lon: c.lon, elev: null };
+    document.title = `${c.name} — архів погоди`;
+    const detail = view === 'hour'
+      ? `Значення наведено на початок години. Опади — сума за попередню годину, вітер — швидкість на висоті 10 м. `
+      : view === 'year'
+        ? `Температура — найнижчий добовий мінімум і найвищий добовий максимум за місяць, опади — сума за місяць, решта показників — середні за місяць. `
+        : `Температура — мінімум і максимум за добу, опади — сума за добу, решта показників — середні за добу. `;
+    $('sub').innerHTML = `${c.name}, Україна · <a href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener">Open-Meteo</a>`;
+    $('foot').innerHTML =
+      `Дані: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> — реаналіз ERA5 та ERA5-Land, ECMWF IFS. ` +
+      `Координати комірки сітки ${fmtN(meta.lat, 2)}° пн. ш., ${fmtN(meta.lon, 2)}° сх. д.${meta.elev != null ? `, висота ${fmtN(meta.elev, 0)} м` : ''}; ` +
+      `часовий пояс Europe/Kyiv з урахуванням літнього часу, ` + detail +
+      `Застосунок працює без власного сервера: браузер отримує дані безпосередньо з API. ` +
+      `Джерела: Zippenfenig (2023), Zenodo; Hersbach et al. (2023), ERA5.`;
+  }
+
+  function renderCurrentTable() {
+    if (view === 'hour') renderTable();
+    else if (view === 'year') renderMonthTable();
+    else renderDaysTable();
+  }
+
+  function renderAll() {
+    if (view === 'hour') renderDayline();
+    else $('dayline').hidden = true;
+    renderMainChart();
+    renderCurrentTable();
+    renderTitles();
+  }
+
+  /* ── Події ──────────────────────────────────────────────────── */
+  function setUnit(u) {
+    if (unit === u) return;
+    unit = u;
+    syncChartControls();
+    rememberChartPrefs();
+    hideTip();
+    if (hasViewData()) renderAll();
+    if ($('forecast').open) {
+      const entry = forecastCache.get(cityIdx);
+      if (entry) renderForecast(entry.value);
+    }
+  }
+  $('uC').addEventListener('click', () => setUnit('C'));
+  $('uF').addEventListener('click', () => setUnit('F'));
+
+  document.querySelectorAll('[data-metric]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (metric === btn.dataset.metric) return;
+      metric = btn.dataset.metric;
+      syncChartControls();
+      rememberChartPrefs();
+      hideTip();
+      if (hasViewData()) {
+        renderAll();
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          CH?.seriesLayer.animate?.([{ opacity: .32 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+        }
+      }
+    });
+  });
+
+  $('chips').addEventListener('click', e => {
+    const b = e.target.closest('.chip');
+    if (!b || b.disabled) return;
+    const y = +b.dataset.y;
+    if (hidden.has(y)) hidden.delete(y); else hidden.add(y);
+    rememberChartPrefs();
+    hideTip();
+    renderMainChart();
+    if (mIsTemp()) renderCurrentTable();
+  });
+  function highlightChip(target) {
+    const chip = target?.closest('.chip:not(:disabled)');
+    const y = chip ? +chip.dataset.y : null;
+    if (y !== focusYear) { focusYear = y; applyFocus(); }
+  }
+  const legend = $('chips');
+  legend.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') highlightChip(e.target); });
+  legend.addEventListener('pointerleave', () => highlightChip(legend.querySelector('.chip:focus-visible')));
+  legend.addEventListener('focusin', e => highlightChip(e.target.matches(':focus-visible') ? e.target : null));
+  legend.addEventListener('focusout', e => { if (!legend.contains(e.relatedTarget)) highlightChip(null); });
+
+  document.querySelectorAll('[data-view]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (view === btn.dataset.view) return;
+      view = btn.dataset.view;
+      hideTip();
+      apply();
+    });
+  });
+  $('year-table').addEventListener('click', e => {
+    const button = e.target.closest('button[data-open-day], button[data-open-month]');
+    if (!button) return;
+    if (button.hasAttribute('data-open-month')) openMonth(+button.dataset.openMonth);
+    else openDay(+button.dataset.openDay);
+  });
+
+  function syncYearPicker() {
+    $('yearCount').textContent = `Вибрано: ${draftYears.size} / ${CFG.maxYears}`;
+    $('applyYears').disabled = !draftYears.size;
+    for (const input of $('yearOptions').querySelectorAll('input')) {
+      input.checked = draftYears.has(+input.value);
+      input.disabled = !input.checked && draftYears.size >= CFG.maxYears;
+    }
+  }
+
+  const settingsDialog = $('settingsDialog');
+  const settingsTrigger = $('comparisonSettings');
+  const settingsTitle = $('settingsTitle');
+  const customButton = settingsDialog.querySelector('[data-custom-years]');
+  const sheetMode = window.matchMedia('(max-width:640px)');
+
+  function positionSettings() {
+    if (!settingsDialog.open || sheetMode.matches) return;
+    const r = settingsTrigger.getBoundingClientRect();
+    const w = settingsDialog.offsetWidth, h = settingsDialog.offsetHeight;
+    const left = Math.max(12, Math.min(r.right - w, document.documentElement.clientWidth - w - 12));
+    const top = r.bottom + 7 + h <= window.innerHeight - 12
+      ? r.bottom + 7 : Math.max(12, Math.min(r.top - h - 7, window.innerHeight - h - 12));
+    settingsDialog.style.setProperty('--settings-left', `${left}px`);
+    settingsDialog.style.setProperty('--settings-top', `${top}px`);
+  }
+
+  function showSettingsPane(picking) {
+    $('settingsOverview').hidden = picking;
+    $('yearPicker').hidden = !picking;
+    settingsTitle.textContent = picking ? 'Вибрати роки' : 'Налаштування порівняння';
+    positionSettings();
+  }
+
+  settingsTrigger.addEventListener('click', () => {
+    hideTip();
+    draftYears = null;
+    showSettingsPane(false);
+    settingsTrigger.focus({ preventScroll: true });
+    settingsDialog.showModal();
+    settingsTrigger.setAttribute('aria-expanded', 'true');
+    positionSettings();
+    settingsTitle.focus({ preventScroll: true });
+  });
+  $('closeSettings').addEventListener('click', () => settingsDialog.close());
+  settingsDialog.addEventListener('close', () => {
+    if (settingsDialog.open) return;
+    settingsTrigger.setAttribute('aria-expanded', 'false');
+    draftYears = null;
+  });
+  settingsDialog.addEventListener('click', e => {
+    if (e.target !== settingsDialog) return;
+    const r = settingsDialog.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) settingsDialog.close();
+  });
+  window.addEventListener('resize', positionSettings);
+  window.addEventListener('scroll', positionSettings, { passive: true });
+
+  function openYearPicker() {
+    draftYears = new Set(YEARS);
+    if (!$('yearOptions').children.length) {
+      $('yearOptions').innerHTML = recentYears(CUR_YEAR - CFG.minYear + 1).map(y => `<label class="year-tile"><input type="checkbox" value="${y}"><span>${y}</span></label>`).join('');
+    }
+    showSettingsPane(true);
+    syncYearPicker();
+    $('yearOptions').scrollTop = 0;
+    settingsTitle.focus({ preventScroll: true });
+  }
+
+  function cancelYearPicker() {
+    draftYears = null;
+    showSettingsPane(false);
+    customButton.focus({ preventScroll: true });
+  }
+
+  settingsDialog.querySelectorAll('[data-years]').forEach(b => b.addEventListener('click', () => {
+    const changed = yearMode !== b.dataset.years;
+    if (changed) chooseYears(b.dataset.years);
+    settingsDialog.close();
+    if (changed) apply();
+  }));
+  customButton.addEventListener('click', openYearPicker);
+  $('cancelYears').addEventListener('click', cancelYearPicker);
+  settingsDialog.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !draftYears) return;
+    e.preventDefault();
+    cancelYearPicker();
+  });
+  settingsDialog.addEventListener('cancel', e => {
+    if (!draftYears || !e.cancelable) return;
+    e.preventDefault();
+    cancelYearPicker();
+  });
+  $('yearOptions').addEventListener('change', e => {
+    const input = e.target;
+    if (!draftYears || input.type !== 'checkbox') return;
+    if (input.checked && draftYears.size < CFG.maxYears) draftYears.add(+input.value);
+    if (!input.checked) draftYears.delete(+input.value);
+    syncYearPicker();
+  });
+  $('applyYears').addEventListener('click', () => {
+    if (!draftYears?.size) return;
+    chooseYears('custom', [...draftYears]);
+    settingsDialog.close();
+    apply();
+  });
+
+  $('selCity').addEventListener('change', e => { cityIdx = +e.target.value; hideTip(); apply(); });
+  $('selDay').addEventListener('change', e => { sel.d = +e.target.value; hideTip(); apply(); });
+  $('selMonth').addEventListener('change', e => { sel.m = +e.target.value; hideTip(); apply(); });
+  $('prevDay').addEventListener('click', () => stepDay(-1));
+  $('nextDay').addEventListener('click', () => stepDay(1));
+  $('btnToday').addEventListener('click', () => {
+    const today = startDay();
+    sel = { m: today.getMonth(), d: today.getDate() };
+    hideTip();
+    apply();
+  });
+
+  const chartScreen = $('chartScreen');
+  const expandChartButton = $('expandChart');
+  const closeChartButton = $('closeChart');
+  const plotShell = $('plotShell');
+  let inlineScroll = null;
+
+  expandChartButton.addEventListener('click', () => {
+    if (!CH || chartScreen.open) return;
+    inlineScroll = { x: window.scrollX, y: window.scrollY };
+    expandChartButton.focus({ preventScroll: true });
+    chartScreen.showModal();
+    $('expandedChartSlot').append(plotShell);
+    chartHost.setAttribute('aria-labelledby', 'expandedChartTitle');
+    expandChartButton.setAttribute('aria-expanded', 'true');
+    renderMainChart();
+    closeChartButton.focus({ preventScroll: true });
+  });
+  function restoreInlineChart() {
+    if (chartScreen.open || !inlineScroll) return;
+    const { x, y } = inlineScroll;
+    inlineScroll = null;
+    hideTip();
+    $('inlineChartSlot').append(plotShell);
+    chartHost.setAttribute('aria-labelledby', 'chart-title');
+    expandChartButton.setAttribute('aria-expanded', 'false');
+    if (hasViewData()) renderMainChart();
+    const focusTarget = expandChartButton.disabled ? $('refreshArchive') : expandChartButton;
+    focusTarget.focus({ preventScroll: true });
+    window.scrollTo(x, y);
+  }
+  function closeExpandedChart() {
+    chartScreen.close();
+    restoreInlineChart();
+  }
+  closeChartButton.addEventListener('click', closeExpandedChart);
+  chartScreen.addEventListener('cancel', ev => { ev.preventDefault(); closeExpandedChart(); });
+  chartScreen.addEventListener('close', restoreInlineChart);
+
+  let resizeFrame = 0;
+  function scheduleChartResize() {
+    if (resizeFrame) return;
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0;
+      const w = chartHost.clientWidth, h = chartHost.clientHeight;
+      if (hasViewData() && w > 0 && h > 0 && (w !== lastChartW || h !== lastChartH)) renderMainChart();
+    });
+  }
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(scheduleChartResize).observe(chartHost);
+  window.addEventListener('resize', scheduleChartResize);
+  window.visualViewport?.addEventListener('resize', scheduleChartResize);
+  window.addEventListener('scroll', hideTip, { passive: true });
+  document.addEventListener('pointerdown', ev => { if (!$('chart').contains(ev.target)) hideTip(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hideTip(); });
+
+  function readHash() {
+    const m = /^#(\d{2})-(\d{2})(?:&c=(\d+))?(?:&v=(md|mh|y|m|h))?(?:&u=([CF])&p=([a-z]+)&off=(\d{4}(?:,\d{4})*)?(?:&ys=(3|5|10|15|custom:\d{4}(?:,\d{4}){0,14}))?)?$/.exec(location.hash);
+    if (!m) return false;
+    const mm = +m[1] - 1, dd = +m[2];
+    if (validDate(mm, dd)) sel = { m: mm, d: dd };
+    if (m[3] != null) { const ci = +m[3]; if (ci >= 0 && ci < CITIES.length) cityIdx = ci; }
+    const mode = m[4];
+    view = mode === 'y' ? 'year' : ['m', 'md', 'mh'].includes(mode) ? 'month' : 'hour';
+    if (m[8]?.startsWith('custom:')) chooseYears('custom', m[8].slice(7).split(',').map(Number));
+    else if (m[8]) chooseYears(m[8]);
+    if (m[5]) updateChartPrefs({ unit: m[5], metric: m[6], hiddenYears: m[7] ? m[7].split(',').map(Number) : [] });
+    return true;
+  }
+  window.addEventListener('hashchange', () => {
+    if (readHash()) { hideTip(); apply(false); }
+  });
+
+  /* ── Запуск / помилки ───────────────────────────────────────────── */
+  function showError(err) {
+    resetChartAccess();
+    const reason = err instanceof WeatherError ? err.message : 'сталася неочікувана помилка';
+    const message = `Не вдалося завантажити дані: ${reason}`;
+    const chart = $('chart');
+    chart.setAttribute('aria-busy', 'false');
+    chart.innerHTML = '<div class="chart-msg err"><span class="error-text"></span><button type="button" class="retry">Повторити</button></div>';
+    chart.querySelector('.error-text').textContent = message;
+    chart.querySelector('.retry').addEventListener('click', () => apply(false));
+    $('chips').replaceChildren();
+    $('chart-status').textContent = message;
+  }
+
+  restorePrefs();
+  readHash();
+  apply(false);
+})();
+</script>
+</body>
+</html>
